@@ -10,10 +10,22 @@ set(spl_root "${CMAKE_CURRENT_SOURCE_DIR}/Libraries")
 set(spl_driver "${spl_root}/STM32F4xx_StdPeriph_Driver")
 add_executable(atk_foc
     main.c
+    control/if_control.c
+    control/generated/AtkIfControl.c
+    platform/stm32f407.c
+    platform/stm32f407_motor.c
     system_stm32f4xx.c
     "${spl_root}/CMSIS/startup_stm32f40_41xxx.s"
     "${spl_driver}/src/misc.c"
 )
+set_source_files_properties(platform/stm32f407_motor.c PROPERTIES COMPILE_OPTIONS "-O2")
+set_source_files_properties(control/if_control.c control/generated/AtkIfControl.c
+    PROPERTIES COMPILE_OPTIONS "-O2;-ffp-contract=off")
+# 快环使用 GCC 的单精度数学内建，允许直接发出 VABS / VSQRT；控制器不读取 errno。
+set_property(SOURCE control/generated/AtkIfControl.c platform/stm32f407_motor.c
+    APPEND PROPERTY COMPILE_OPTIONS "-fhosted;-fno-math-errno")
+set_property(SOURCE control/generated/AtkIfControl.c APPEND PROPERTY COMPILE_OPTIONS
+    "-include" "control/if_math.h")
 # Peripherals present on the STM32F407IGT6.
 foreach(peripheral IN ITEMS
     adc can crc dac dbgmcu dcmi dma exti flash fsmc gpio i2c iwdg
@@ -35,12 +47,13 @@ set_target_properties(atk_foc PROPERTIES
     LINK_DEPENDS "${linker_script}"
 )
 target_compile_options(atk_foc PRIVATE
-    -mcpu=cortex-m4 -mthumb -mfloat-abi=soft
+    -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=softfp
     $<$<COMPILE_LANGUAGE:C>:-Wall;-Wextra;-ffreestanding;-ffunction-sections;-fdata-sections>
 )
 target_link_options(atk_foc PRIVATE
-    -mcpu=cortex-m4 -mthumb -mfloat-abi=soft -nostdlib
+    -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=softfp -nostdlib
     "-T${linker_script}" -Wl,--gc-sections -Wl,-Map=atk_foc.map
+    -Wl,--undefined=if_control_start
 )
 add_custom_command(TARGET atk_foc POST_BUILD
     BYPRODUCTS atk_foc.bin atk_foc.hex
