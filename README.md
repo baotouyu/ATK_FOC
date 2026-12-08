@@ -4,7 +4,13 @@ ATK-BL57H95D20E 三相电机的 FOC 闭环仿真。控制器读取相电流、�
 
 ## 运行
 
-在 MATLAB R2025b 中进入 `模型` 目录，打开 `PMSM_FOC_Bench.slx` 并点击 **Run**。同目录的 `PMSM_FOC_Bench.sldd` 保存电机参数、PI 增益和默认工况。双击 `Speed_rpm` 查看给定和实际转速，双击 `DQ_Currents_A` 查看 dq 电流及 q 轴电流指令。
+换电脑或开新会话时，从[项目交接](HANDOFF.md)查看已验证的基线和下一步任务。
+
+从现有模型复现到 I-F 启动、上板拖动和无感观测器接管的操作顺序、波形及验收方法见[开发与验证过程文档](文档/从闭环仿真到无感FOC的开发与验证.md)。
+
+在 MATLAB R2025b 中进入 `模型` 目录，打开 `PMSM_FOC_Bench.slx` 并点击 **Run**。同目录的 `PMSM_FOC_Bench.sldd` 保存电机参数、PI 增益和默认工况。双击顶层的 `Waveforms_and_Logs`，再打开 `Speed_rpm` 查看给定和实际转速，或打开 `DQ_Currents_A` 查看 dq 电流及 q 轴电流指令。
+
+![从左向右依次为 FOC 控制器、平均值逆变器和电机，波形记录在下方](仿真结果/model-overview.png)
 
 ## 默认工况
 
