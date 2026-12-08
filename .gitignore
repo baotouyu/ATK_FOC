@@ -1,0 +1,6 @@
+slprj/
+*.slxc
+*.asv
+*.slx.autosave
+*_ert_rtw/
+*_grt_rtw/
