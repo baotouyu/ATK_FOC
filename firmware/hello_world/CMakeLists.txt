@@ -6,7 +6,23 @@ if(NOT CMAKE_CROSSCOMPILING OR NOT CMAKE_C_COMPILER_ID STREQUAL "GNU")
 endif()
 
 set(linker_script "${CMAKE_CURRENT_SOURCE_DIR}/stm32f407ig.ld")
-add_executable(hello_world src/startup.S src/main.c)
+set(spl_root "${CMAKE_CURRENT_SOURCE_DIR}/../vendor/stm32f4-spl/Libraries")
+set(spl_driver "${spl_root}/STM32F4xx_StdPeriph_Driver")
+set(cmsis_device "${spl_root}/CMSIS/Device/ST/STM32F4xx")
+add_executable(hello_world
+    src/main.c
+    src/system_stm32f4xx.c
+    "${cmsis_device}/Source/Templates/gcc_ride7/startup_stm32f40_41xxx.s"
+    "${spl_driver}/src/misc.c"
+    "${spl_driver}/src/stm32f4xx_gpio.c"
+    "${spl_driver}/src/stm32f4xx_rcc.c"
+    "${spl_driver}/src/stm32f4xx_usart.c"
+)
+target_compile_definitions(hello_world PRIVATE STM32F40_41xxx USE_STDPERIPH_DRIVER)
+target_include_directories(hello_world PRIVATE src)
+target_include_directories(hello_world SYSTEM PRIVATE
+    "${spl_driver}/inc" "${cmsis_device}/Include" "${spl_root}/CMSIS/Include"
+)
 set_target_properties(hello_world PROPERTIES
     SUFFIX ".elf"
     C_STANDARD 11

@@ -4,10 +4,12 @@
 
 ## 编译
 
+工程使用 ST 的 STM32F4 标准外设库 V1.8.0。GPIO、RCC 和 USART 配置使用 SPL 函数，1 ms 节拍使用 CMSIS 的 `SysTick_Config`。仓库附带所需源码和 GCC 启动文件，克隆后可离线构建。[库版本与来源](../vendor/stm32f4-spl/README.md)
+
 在本目录打开 PowerShell，运行 `.\build.cmd`。脚本优先使用 PATH 中的工具，同时支持本机已安装的便携版 GCC 和 MATLAB 附带的 CMake、Ninja。换电脑时，安装 Arm GNU Toolchain、CMake 3.20 或更新版本以及 Ninja，并确保三者的可执行文件在 PATH 中。通用命令如下。
 
 ```sh
-cmake -S . -B build -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/arm-none-eabi.cmake -DCMAKE_BUILD_TYPE=Debug
+cmake -S . -B build -G Ninja "-DCMAKE_TOOLCHAIN_FILE=cmake/arm-none-eabi.cmake" -DCMAKE_BUILD_TYPE=Debug
 cmake --build build
 ```
 
