@@ -1,8 +1,45 @@
 # ATK_FOC 项目交接
 
-**五方案在线版本，2026-12-09 晚**。按键路径已可通过 CMake 选择观测器，最新空载升降速、HFI 低速边界和本轮 `faults=32` 首帧见[观测器总表](文档/观测器/README.md)。下文保留此前各阶段的现场记录。
+## 接手时先确认板上状态
 
-交付时已刷回 EMF_PLL，串口核对方案后依次复测 +60、−60、−60 rpm 点动，各 500 ms，分别提交 9989、9983、9998 帧，三次均为 first=0、写后最小余量 541 tick。末次 drive=OFF、faults=0，FluxScope 已恢复 COM4 全速波形。
+**最后核对时间为 2026-12-09 22:56（北京时间）。** 固件源码基线为 `5020826`。默认构建是 EMF_PLL，现场台架装的是 **HFI**。此前曾刷回 EMF_PLL 并完成正反向点动，后来切到 SMO，又为低速试验刷入 HFI。接手时通过 FluxScope 终端依次读 `OBS CONFIG`、`STATUS`、`OBS LIVE`，可核对板上版本、实时驱动状态和最近一次观测器反馈。[现场所用 HFI 算法](文档/观测器/HFI.md)
+
+这次只查询了串口。以下字段取自同一轮回读，时间计数为 84 MHz tick。
+
+| 查询 | 返回的关键字段 | 如何理解 |
+|---|---|---|
+| `OBS CONFIG` | `observer=HFI` | 当前烧录的是带低速注入和中高速反电势 PLL 的固件。 |
+| `STATUS` | `drive=OFF faults=0 currents_valid=1 bus_mV=23047 board_cC=2817` | 查询时电机已停，母线 23.047 V，板温 28.17 °C。 |
+| `STATUS` 的时序行 | `commits=6151098 min_ccr_ticks=385 first=0` | 本次保留的运行记录中，最小写后余量约 4.58 µs。 |
+| `OBS LIVE` | `mode=2 source=EMF_PLL handoffs=1 late=0 hfi_windows=2881 hfi_handoffs=0` | 停机前最后的角度来源是反电势 PLL。这次记录中 HFI 已解调，低速磁轴接管次数为零。 |
+
+本机仓库根目录为 `C:\Users\29110\Desktop\ATK_FOC`。在 `firmware` 目录执行 `.\fluxscope.cmd` 可以恢复实时波形。台架通过 USB_TTL 的 COM4、1000000、8N1、FireWater 通信，端口由 FluxScope 占用。实板硬件为 ATK-DMF407 V1.2、ATK-PD6010B V1.0、ATK-BL57H95D20E，电机侧只接三相线。[操作入口](README.md) · [串口与回放](firmware/fluxscope/README.md)
+
+## 已验证到哪里
+
+- **四种中高速观测器。** EMF_PLL、SMO、FLUX、EKF 分别在正向空载 600 rpm 档由 I-F 切入观测角反馈，经过 720、1200、1800、2340、2800 rpm 给定，再降回 420 rpm 并停机。归档的五种固件阶梯记录均为 `faults=0 first=0 late=0`，最小写后余量为 387–407 tick。每种固件的 HEX 指纹随串口原文保存。[五版验收与数据口径](文档/观测器/README.md) · [各版串口记录](实板记录/观测器切换/)
+- **HFI 的低速短测。** 另一次从 `START TEST` 起步，分别在 60、120 rpm 档读了三次 `OBS LIVE`。60 档的窗口数依次为 104、223、342，120 档为 500、603、722。停机后共 744 个解调窗口，`source=IF hfi_handoffs=0 late=0`，`drive=OFF faults=0`，最小写后余量 423 tick。此处的 744 与上表的 2881 属于两次运行。凸极模型在 60 rpm 稳态完成 HFI 接管，有极性转子电角度 RMS 误差为 0.82°。[注入与判定条件](firmware/control/observers/online_hfi.c) · [模型输出](仿真结果/观测器/在线闭环.txt)
+- **反向与实机真值。** 已有 ±60 rpm 限时点动、±600 rpm 的带电电流与关断滑行相电压，以及对同组采样的算法回放。按键连续运行验证覆盖正向空载。独立轴速、电角度以及实际负载下的起动能力仍待测量。[正反向三相线试验](文档/观测器/600rpm三相线实测.md)
+
+## 继续工作的顺序
+
+1. **先复现关注的现象。** 要复查 HFI，在空载停机且 `faults=0` 时用 `START TEST` 进 60 rpm 档，再以一次 `UP` 进 120 档，各保持一段时间后读 `OBS LIVE`。记录 `source`、`hfi_windows`、`contrast_permille`、`axis_mrad`、`trace_invH`、`asym_permille`、`hfi_handoffs`，结束用 `STOP` 和 `STATUS`。只有 `source=HFI` 对应磁轴实际参与控制。对照各档实际来源再解释波形。[HFI 分册与上一轮原文](文档/观测器/HFI.md)
+2. **验证低速磁轴。** 用已知转子角采集多个位置的脉冲响应，对照独立参考角检查电感轴方向、模 π 周期和磁极分支，再判断 60/120 rpm 是否能持续跟踪。现有判据要求稳态 50–150 rpm 连续 16 个 6.4 ms 窗口通过。此前缩短注入脉冲时曾得到近乎固定的轴角，单看凸极度容易误判。[短脉冲原文](实板记录/观测器切换/HFI_短脉冲初测.txt)
+3. **验证应用负载。** 如果要用于跑步机，先按实际滚筒直径和减速比把最低带速换算为电机转速。在无人负载台架上记录起步、周期性加载与卸载时的独立带速、最大跌速、恢复时间、相电流和保护状态。中高速空载记录可作对照。[空载阶梯测试脚本](firmware/fluxscope/test_observer.py)
+4. **维护代码和分册。** ADC/CCR 的时序与保护集中在 `platform/stm32f407_motor.c`，按键运行入口在 `control/if_control.c`，接管门限和角度反馈在 `control/observers/key_pll.c`，每种在线估算器在对应的 `online_*.c`。调整参数时记录单位、使用的采样周期、对应工况，并用同一 ELF 做闭环仿真和已有采样回放，再把板上结果写回对应分册。[固件复现命令](README.md) · [五种算法源码](firmware/control/observers/)
+
+## 再次出现故障时保留什么
+
+先保存 `STATUS` 的完整 `TIMING` 行和 `ATK_FOC` 行。首次时序现场保留至下一次成功启动或复位。`faults=32` 共用一个时序故障位，`first=1/2/3` 分别对应写 CCR 前超期、ADC 发现上一帧未消费、谷值缺帧。排查时记录 `seq`、`stage`、`adc_csr`、`adc_cnt`、`cnt`、`down`、`uif`、`moe`、`gate` 和各段耗时。[时序保护实现](firmware/platform/stm32f407_motor.c)
+
+最近一次已定位的 SMO 首帧为 `seq=80962 stage=2`，三个 ADC 注入组已完成，TIM1 向下计数到 157，低于写前门限 168 tick，进入 `apply_duty()` 的 `TIMING_CCR_DEADLINE` 分支。缩短快环计算并让状态读取可被 ADC 抢占后，该版全程最小写后余量为 405 tick。继续使用原写前门限、21–25 V、6 A、45 °C、采样窗口与 BKIN 保护。遇到母线或电流故障时优先保存 `trip_*` 触发帧。[SMO 首因原文](实板记录/观测器切换/SMO_首次时限故障.txt) · [复测原文](实板记录/观测器切换/SMO.txt)
+
+## 历史现场与早期模型记录
+
+<details>
+<summary>展开原始点动故障、版本指纹、门极关闭测试、按键联调与 Simulink 基线</summary>
+
+以下时钟、限值、固件指纹和待办均对应各节当时的构建。此前 EMF_PLL 基线曾依次通过 +60、−60、−60 rpm、每次 500 ms 点动，分别提交 9989、9983、9998 帧，三次最小写后余量均为 541 tick。
 
 **2026-12-09 实板进度**。旧固件第一次 `jog 60` 后锁存故障 32。已在输出关闭时复现、捕获首帧并修复。修复版带电接受 `jog 60`，现场确认轴有点动，随后串口上报 `drive=OFF faults=0`。
 
@@ -52,7 +89,7 @@ TIMING gates_inhibited=0 commits=3001 min_ccr_ticks=639 min_seq=16960265 min_adc
 
 带电复测在串口看到四次 `jog -60` 均返回 `OK JOG 500ms`，中间穿插一次 `jog 60`。最近一次反向从 `drive=RUNNING faults=0` 回到 `drive=OFF faults=0`。后续指令已刷新计时统计，本组反向带电试验的最小余量未单独留存；197 计数属于上述关断测试。
 
-## 新 Codex 终端从这里接手
+## 早期 I-F、按键与观测器旁路联调
 
 ### 三相线 600 rpm 稳定段（2026-12-09）
 
@@ -178,10 +215,12 @@ ATK_FOC drive=OFF bus_mV=22967 currents_valid=1 iu_mA=-6 iv_mA=-9 iw_mA=-2 board
 - 用户认可当前画法。顶层从左向右依次为 `FOC_Controller`、`Average_Inverter` 和 `PMSM_Plant`。长反馈线使用带物理量和单位的本地标签，波形与记录集中在下方。布局整理前后，速度、dq 电流和占空比的 14,001 个采样点逐点一致。[顶层总览](仿真结果/model-overview.png)
 - 理想反馈模式从 `PMSM_Plant` 取得真实电角度和真实转速。电机按星形对称、表贴式 PMSM 建模，转矩常数暂按 q 轴峰值电流解释。接法和电流口径待实测确认。当前固件已实现三相电流采样、同步 PWM 和硬件刹车接入，实际采样极性与独立关断路径仍需实测确认。[电机资料](电机资料/ATK-BL57H95D20E.heic)
 
-## 仿真回归与后续里程碑
+## 早期仿真回归及当时规划
 
 1. 按过程文档第 2 节复现 I-F 的默认工况、不同初始角、停机再启动和突加负载。当前参数在 0.33 N·m 阶跃下会失步，切勿把该测试点当成已验证的上板能力。
 2. 在相同的 21–25 V、6 A、45 °C 保护条件下，分别保存一次正反向空载点动波形。按帧记录 I-F 阶段、指令电角度、三相电流、dq 电流给定与反馈及写 CCR 后的时间余量。用 RAM 缓冲并在停机后导出。保留同次 `status`，结合轴端标记或独立测速核对定位后的转向和位移。
 3. 实机基础驱动验证后，再进入观测器的仿真、旁路观察和接管验证。
 
 原电脑用于辅助编辑的三个技能为 `embedded-foc-simulink-codegen`、`simulink-readable-modeling` 和 `simulink-model-auditor`。新电脑如需用 Codex 直接编辑 Simulink，可另外配置 MATLAB 连接器和这些技能。[技能来源](https://github.com/YANG985-CMD/embedded-foc-simulink-codegen)
+
+</details>
