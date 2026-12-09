@@ -217,6 +217,17 @@ static void step_speed(bool increase, bool from_key)
 
 static void handle_observer(const char *args)
 {
+    if (strcmp(args,"LIVE")==0) {
+        ObserverLive data=observer_live_status();
+        log_integer("OBS LIVE hz=",4000);
+        log_integer(" updates=",data.updates);
+        log_integer(" late=",data.late);
+        log_integer(" max_latency_ticks=",data.worst_ticks);
+        log_integer(" rpm_milli=",(int32_t)(1000*data.rpm));
+        log_integer(" angle_urad=",(int32_t)(1000000*data.angle_rad));
+        platform_log_write("\r\n");
+        return;
+    }
     if (!motor_is_off()) { platform_log_write("ERR OBS busy\r\n"); return; }
     if (strcmp(args, "DATA")==0) {
         ObserverCapture data = observer_capture_data();

@@ -26,4 +26,9 @@ typedef struct {
 bool observer_capture_start(int rpm, const MotorLimits *limits);
 ObserverCapture observer_capture_data(void);
 ObserverResult observer_replay(unsigned kind);
+typedef struct {
+    uint32_t updates, late, worst_ticks;
+    float rpm, angle_rad;
+} ObserverLive;
+ObserverLive observer_live_status(void);
 #endif

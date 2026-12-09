@@ -1,4 +1,5 @@
 #include "observer_bench.h"
+#include "live_pll.h"
 #include "generated/observer_step.h"
 #include "generated/hfi_axis.h"
 #include "control/if_control.h"
@@ -15,6 +16,39 @@ static unsigned first_commit;
 static uint32_t first_sequence;
 static int capture_rpm;
 static int previous_uv, previous_wv;
+static LivePllState live_state;
+static volatile ObserverLive live_stats;
+static uint32_t group_ready_ticks[(SAMPLES-1)/LIVE_PLL_STRIDE];
+static unsigned processed;
+
+/* 优先级低于 ADC、TIM1 和串口。读已经提交到 RAM 的完整分组。 */
+void PendSV_Handler(void)
+{
+    unsigned count = used;
+    __DMB();
+    while (processed + LIVE_PLL_STRIDE < count) {
+        live_pll_step(&live_state,&capture[processed],capture_rpm>0 ? 1 : -1);
+        processed += LIVE_PLL_STRIDE;
+        uint32_t elapsed = TIM2->CNT - group_ready_ticks[processed/LIVE_PLL_STRIDE-1];
+        if (elapsed > live_stats.worst_ticks) { live_stats.worst_ticks=elapsed; }
+        if (elapsed >= LIVE_PLL_STRIDE*4200u) { ++live_stats.late; }
+        ++live_stats.updates;
+        live_stats.rpm=live_state.omega*(15.0f/pi);
+        live_stats.angle_rad=live_state.angle;
+    }
+}
+
+ObserverLive observer_live_status(void)
+{
+    /* 仅屏蔽 PendSV 等低优先级异常，ADC、TIM1 保持可抢占。 */
+    uint32_t previous=__get_BASEPRI();
+    __set_BASEPRI_MAX(15u << (8u-__NVIC_PRIO_BITS));
+    __DSB();
+    __ISB();
+    ObserverLive result=live_stats;
+    __set_BASEPRI(previous);
+    return result;
+}
 
 static void collect(const MotorSample *s, uint32_t commit, uint16_t remaining)
 {
@@ -27,7 +61,13 @@ static void collect(const MotorSample *s, uint32_t commit, uint16_t remaining)
         p->bus_mv=(uint16_t)(s->bus_v*1000.0f);
         p->u_minus_v=(int16_t)previous_uv;
         p->w_minus_v=(int16_t)previous_wv;
-        used=commit-first_commit+1u;
+        unsigned index=commit-first_commit;
+        __DMB();
+        used=index+1u;
+        if (index && index%LIVE_PLL_STRIDE==0) {
+            group_ready_ticks[index/LIVE_PLL_STRIDE-1] = TIM2->CNT;
+            SCB->ICSR=SCB_ICSR_PENDSVSET_Msk;
+        }
     }
     /* 此刻预装载寄存器刚写完，新值在下一谷值生效。 */
     previous_uv=(int)TIM1->CCR1-(int)TIM1->CCR2;
@@ -51,6 +91,10 @@ bool observer_capture_start(int rpm, const MotorLimits *limits)
     if (!if_control_capture_jog((float)rpm,limits,mid_speed ? 900 : 500,collect)) { return false; }
     first_commit = mid_speed ? 13801u : 3501u;
     capture_rpm=rpm;
+    NVIC_SetPriority(PendSV_IRQn,15);
+    processed=0;
+    live_state=(LivePllState){0};
+    live_stats=(ObserverLive){0};
     used=0;
     coast_used=0;
     first_sequence=0;
