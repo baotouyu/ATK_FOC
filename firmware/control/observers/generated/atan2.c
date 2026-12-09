@@ -1,0 +1,58 @@
+/*
+ * File: atan2.c
+ *
+ * MATLAB Coder version            : 25.2
+ * C/C++ source code generated on  : 2026-12-09 20:21:13
+ */
+
+/* Include Files */
+#include "atan2.h"
+#include "rt_nonfinite.h"
+#include "rt_defines.h"
+#include "rt_nonfinite.h"
+#include <math.h>
+
+/* Function Definitions */
+/*
+ * Arguments    : float y
+ *                float x
+ * Return Type  : float
+ */
+float b_atan2(float y, float x)
+{
+  float r;
+  if (rtIsNaNF(y) || rtIsNaNF(x)) {
+    r = rtNaNF;
+  } else if (rtIsInfF(y) && rtIsInfF(x)) {
+    int i;
+    int i1;
+    if (y > 0.0F) {
+      i = 1;
+    } else {
+      i = -1;
+    }
+    if (x > 0.0F) {
+      i1 = 1;
+    } else {
+      i1 = -1;
+    }
+    r = atan2f((float)i, (float)i1);
+  } else if (x == 0.0F) {
+    if (y > 0.0F) {
+      r = RT_PIF / 2.0F;
+    } else if (y < 0.0F) {
+      r = -(RT_PIF / 2.0F);
+    } else {
+      r = 0.0F;
+    }
+  } else {
+    r = atan2f(y, x);
+  }
+  return r;
+}
+
+/*
+ * File trailer for atan2.c
+ *
+ * [EOF]
+ */

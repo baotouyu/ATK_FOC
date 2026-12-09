@@ -101,3 +101,8 @@ bool if_control_measure(float field_rpm, const MotorLimits *limits, uint32_t dur
 {
     return duration_ms && field_rpm != 0.0f && start(field_rpm, limits, duration_ms, true, capture);
 }
+
+bool if_control_capture_jog(float field_rpm, const MotorLimits *limits, uint32_t duration_ms, MotorCommit observe)
+{
+    return duration_ms && field_rpm != 0.0f && observe && start(field_rpm, limits, duration_ms, false, observe);
+}

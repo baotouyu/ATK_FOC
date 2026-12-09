@@ -20,6 +20,7 @@ bool if_control_start_for(float field_rpm, const MotorLimits *limits, uint32_t d
 /* 运行中只更新磁场给定，速度斜坡和电流环状态继续推进。 */
 bool if_control_set_field_rpm(float field_rpm);
 bool if_control_jog(float field_rpm, const MotorLimits *limits, uint32_t duration_ms);
+bool if_control_capture_jog(float field_rpm, const MotorLimits *limits, uint32_t duration_ms, MotorCommit observe);
 bool if_control_measure(float field_rpm, const MotorLimits *limits, uint32_t duration_ms);
 
 #endif

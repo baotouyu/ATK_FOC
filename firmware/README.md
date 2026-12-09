@@ -67,6 +67,8 @@ cmake --build build
 
 ## 查看串口日志和点动
 
+观测器使用 `obs test 1` 至 `obs test 5` 执行停机自测。`obs jog 60` 或 `obs jog -60` 带电点动 500 ms 并存储采样，停机后 `obs run 1` 至 `obs run 4` 用这批数据估算电角度和速度。[五种观测器、试验边界和复现步骤](../文档/观测器/README.md)
+
 ### 板载按键试机
 
 终端输入 `start` 从 60 rpm 启动并持续运行，`up` 加一档，`down` 减一档，`stop` 关断。按键与串口共用给定和保护限值。运行中重复启动返回 busy。`start test` 由板端限制最长运行 60 秒，调速不会延长时限。

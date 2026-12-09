@@ -1,0 +1,103 @@
+﻿20:13:00.623 > STATUS
+OK STATUS
+TIMING gates_inhibited=0 commits=0 first=0 shifted_frames=0 max_shift_ticks=0
+ATK_FOC drive=OFF bus_mV=22926 currents_valid=1 iu_mA=19 iv_mA=16 iw_mA=16 board_cC=2823 faults=0
+ATK_FOC drive=OFF bus_mV=22906 currents_valid=1 iu_mA=32 iv_mA=23 iw_mA=29 board_cC=2820 faults=0
+
+20:13:01.839 > OBS TEST 1
+OBS TEST id=1 dir=1 frames=3600 angle_mdeg=-143464 rpm=600 avg_ticks=1797 peak_ticks=2172 max_error_mdeg=535 max_error_mrpm=0 pass=1
+OBS TEST id=1 dir=-1 frames=3600 angle_mdeg=143464 rpm=-600 avg_ticks=1799 peak_ticks=2180 max_error_mdeg=535 max_error_mrpm=0 pass=1
+ATK_FOC drive=OFF bus_mV=22946 currents_valid=1 iu_mA=19 iv_mA=23 iw_mA=16 board_cC=2829 faults=0
+ATK_FOC drive=OFF bus_mV=22886 currents_valid=1 iu_mA=59 iv_mA=63 iw_mA=56 board_cC=2809 faults=0
+
+20:13:02.949 > OBS TEST 2
+OBS TEST id=2 dir=1 frames=3600 angle_mdeg=-143105 rpm=600 avg_ticks=1995 peak_ticks=2424 max_error_mdeg=894 max_error_mrpm=0 pass=1
+OBS TEST id=2 dir=-1 frames=3600 angle_mdeg=143105 rpm=-600 avg_ticks=1996 peak_ticks=2422 max_error_mdeg=894 max_error_mrpm=0 pass=1
+ATK_FOC drive=OFF bus_mV=22906 currents_valid=1 iu_mA=19 iv_mA=16 iw_mA=16 board_cC=2826 faults=0
+ATK_FOC drive=OFF bus_mV=22886 currents_valid=1 iu_mA=12 iv_mA=9 iw_mA=9 board_cC=2814 faults=0
+
+20:13:04.057 > OBS TEST 3
+OBS TEST id=3 dir=1 frames=3600 angle_mdeg=-143819 rpm=600 avg_ticks=1180 peak_ticks=1480 max_error_mdeg=180 max_error_mrpm=4 pass=1
+OBS TEST id=3 dir=-1 frames=3600 angle_mdeg=143819 rpm=-600 avg_ticks=1185 peak_ticks=1554 max_error_mdeg=180 max_error_mrpm=4 pass=1
+ATK_FOC drive=OFF bus_mV=22906 currents_valid=1 iu_mA=19 iv_mA=16 iw_mA=23 board_cC=2814 faults=0
+ATK_FOC drive=OFF bus_mV=22967 currents_valid=1 iu_mA=-41 iv_mA=-50 iw_mA=-37 board_cC=2835 faults=0
+
+20:13:05.166 > OBS TEST 4
+OBS TEST id=4 dir=1 frames=3600 angle_mdeg=-143638 rpm=600 avg_ticks=3041 peak_ticks=3348 max_error_mdeg=361 max_error_mrpm=0 pass=1
+OBS TEST id=4 dir=-1 frames=3600 angle_mdeg=143638 rpm=-600 avg_ticks=3045 peak_ticks=3328 max_error_mdeg=361 max_error_mrpm=0 pass=1
+ATK_FOC drive=OFF bus_mV=23128 currents_valid=1 iu_mA=-7 iv_mA=-10 iw_mA=-3 board_cC=2835 faults=0
+ATK_FOC drive=OFF bus_mV=22906 currents_valid=1 iu_mA=12 iv_mA=3 iw_mA=2 board_cC=2806 faults=0
+
+20:13:06.275 > OBS TEST 5
+OBS TEST id=5 frames=2 angle_mdeg=45000 rpm=0 avg_ticks=426 peak_ticks=444 pass=1
+ATK_FOC drive=OFF bus_mV=23007 currents_valid=1 iu_mA=6 iv_mA=3 iw_mA=-3 board_cC=2826 faults=0
+ATK_FOC drive=OFF bus_mV=22906 currents_valid=1 iu_mA=39 iv_mA=43 iw_mA=36 board_cC=2803 faults=0
+
+20:13:42.392 > OBS JOG 60
+OK OBS JOG 500ms
+ATK_FOC drive=RUNNING bus_mV=23208 currents_valid=1 iu_mA=-104 iv_mA=-133 iw_mA=-126 board_cC=2742 faults=0
+ATK_FOC drive=RUNNING bus_mV=22765 currents_valid=1 iu_mA=1574 iv_mA=2794 iw_mA=-4491 board_cC=2698 faults=0
+ATK_FOC drive=OFF bus_mV=22906 currents_valid=1 iu_mA=50 iv_mA=48 iw_mA=41 board_cC=2681 faults=0
+
+20:13:43.603 > STATUS
+OK STATUS
+TIMING gates_inhibited=0 commits=9983 min_ccr_ticks=235 min_seq=304337 min_adc_to_call=368 min_adc_to_control=1204 min_adc_to_ccr=1306 min_adc_to_valley_irq=1568 first=0 shifted_frames=0 max_shift_ticks=0
+ATK_FOC drive=OFF bus_mV=23027 currents_valid=1 iu_mA=-23 iv_mA=-18 iw_mA=-26 board_cC=2713 faults=0
+ATK_FOC drive=OFF bus_mV=22906 currents_valid=1 iu_mA=36 iv_mA=21 iw_mA=27 board_cC=2681 faults=0
+
+20:13:44.715 > OBS RUN 1
+OBS RUN id=1 frames=4096 angle_mdeg=105419 rpm=300 avg_ticks=1752 peak_ticks=2242 finite=1
+ATK_FOC drive=OFF bus_mV=22987 currents_valid=1 iu_mA=-17 iv_mA=-18 iw_mA=0 board_cC=2716 faults=0
+ATK_FOC drive=OFF bus_mV=22906 currents_valid=1 iu_mA=43 iv_mA=41 iw_mA=47 board_cC=2678 faults=0
+
+20:13:45.824 > OBS RUN 2
+OBS RUN id=2 frames=4096 angle_mdeg=105625 rpm=302 avg_ticks=1950 peak_ticks=2482 finite=1
+ATK_FOC drive=OFF bus_mV=23007 currents_valid=1 iu_mA=-17 iv_mA=-12 iw_mA=-5 board_cC=2710 faults=0
+ATK_FOC drive=OFF bus_mV=22866 currents_valid=1 iu_mA=23 iv_mA=21 iw_mA=7 board_cC=2692 faults=0
+
+20:13:46.932 > OBS RUN 3
+OBS RUN id=3 frames=4096 angle_mdeg=145363 rpm=122 avg_ticks=1180 peak_ticks=1484 finite=1
+ATK_FOC drive=OFF bus_mV=22886 currents_valid=1 iu_mA=23 iv_mA=21 iw_mA=27 board_cC=2689 faults=0
+ATK_FOC drive=OFF bus_mV=22946 currents_valid=1 iu_mA=29 iv_mA=34 iw_mA=27 board_cC=2675 faults=0
+
+20:13:48.043 > OBS RUN 4
+OBS RUN id=4 frames=4096 angle_mdeg=107606 rpm=205 avg_ticks=3151 peak_ticks=3378 finite=1
+ATK_FOC drive=OFF bus_mV=23007 currents_valid=1 iu_mA=-43 iv_mA=-45 iw_mA=-46 board_cC=2689 faults=0
+ATK_FOC drive=OFF bus_mV=22906 currents_valid=1 iu_mA=9 iv_mA=14 iw_mA=0 board_cC=2672 faults=0
+
+20:15:38.688 > OBS JOG -60
+OK OBS JOG 500ms
+ATK_FOC drive=RUNNING bus_mV=23390 currents_valid=1 iu_mA=-104 iv_mA=-133 iw_mA=-126 board_cC=2505 faults=0
+ATK_FOC drive=OFF bus_mV=22906 currents_valid=1 iu_mA=43 iv_mA=41 iw_mA=34 board_cC=2445 faults=0
+
+20:15:39.916 > STATUS
+OK STATUS
+TIMING gates_inhibited=0 commits=9984 min_ccr_ticks=201 min_seq=2331437 min_adc_to_call=368 min_adc_to_control=1238 min_adc_to_ccr=1340 min_adc_to_valley_irq=1568 first=0 shifted_frames=0 max_shift_ticks=0
+ATK_FOC drive=OFF bus_mV=23027 currents_valid=1 iu_mA=-50 iv_mA=-45 iw_mA=-32 board_cC=2454 faults=0
+ATK_FOC drive=OFF bus_mV=22987 currents_valid=1 iu_mA=-50 iv_mA=-59 iw_mA=-52 board_cC=2457 faults=0
+ATK_FOC drive=OFF bus_mV=22866 currents_valid=1 iu_mA=9 iv_mA=7
+20:15:41.025 > OBS RUN 1
+OBS RUN id=1 frames=4096 angle_mdeg=-104384 rpm=-306 avg_ticks=1754 peak_ticks=2128 finite=1
+ATK_FOC drive=OFF bus_mV=22946 currents_valid=1 iu_mA=-10 iv_mA=-12 iw_mA=-12 board_cC=2457 faults=0
+ATK_FOC drive=OFF bus_mV=22946 currents_valid=1 iu_mA=-17 iv_mA=-12 iw_mA=-5 board_cC=2445 faults=0
+
+20:15:42.141 > OBS RUN 2
+OBS RUN id=2 frames=4096 angle_mdeg=-104571 rpm=-307 avg_ticks=1952 peak_ticks=2350 finite=1
+ATK_FOC drive=OFF bus_mV=22987 currents_valid=1 iu_mA=-17 iv_mA=-18 iw_mA=-19 board_cC=2454 faults=0
+ATK_FOC drive=OFF bus_mV=22987 currents_valid=1 iu_mA=-50 iv_mA=-59 iw_mA=-52 board_cC=2466 faults=0
+
+20:15:43.244 > OBS RUN 3
+OBS RUN id=3 frames=4096 angle_mdeg=-145271 rpm=-121 avg_ticks=1184 peak_ticks=1478 finite=1
+ATK_FOC drive=OFF bus_mV=22987 currents_valid=1 iu_mA=-10 iv_mA=-12 iw_mA=-19 board_cC=2451 faults=0
+ATK_FOC drive=OFF bus_mV=22987 currents_valid=1 iu_mA=-17 iv_mA=-18 iw_mA=-26 board_cC=2442 faults=0
+
+20:15:44.353 > OBS RUN 4
+OBS RUN id=4 frames=4096 angle_mdeg=-111373 rpm=-203 avg_ticks=3008 peak_ticks=3320 finite=1
+ATK_FOC drive=OFF bus_mV=23027 currents_valid=1 iu_mA=-10 iv_mA=-18 iw_mA=0 board_cC=2469 faults=0
+ATK_FOC drive=OFF bus_mV=22967 currents_valid=1 iu_mA=9 iv_mA=1 iw_mA=0 board_cC=2442 faults=0
+
+20:15:45.463 > STATUS
+OK STATUS
+TIMING gates_inhibited=0 commits=9984 min_ccr_ticks=201 min_seq=2331437 min_adc_to_call=368 min_adc_to_control=1238 min_adc_to_ccr=1340 min_adc_to_valley_irq=1568 first=0 shifted_frames=0 max_shift_ticks=0
+ATK_FOC drive=OFF bus_mV=22926 currents_valid=1 iu_mA=43 iv_mA=41 iw_mA=20 board_cC=2448 faults=0
+ATK_FOC drive=OFF bus_mV=22906 currents_valid=1 iu_mA=29 iv_mA=21 iw_mA=20 board_cC=2437 faults=0

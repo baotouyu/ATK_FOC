@@ -1,6 +1,7 @@
 #include "platform/platform.h"
 #include "platform/motor.h"
 #include "control/if_control.h"
+#include "control/observers/observer_bench.h"
 #include <errno.h>
 #include <stdlib.h>
 #include <string.h>
@@ -214,6 +215,47 @@ static void step_speed(bool increase, bool from_key)
     if (!from_key) { platform_log_write("ERR SPEED inactive\r\n"); }
 }
 
+static void handle_observer(const char *args)
+{
+    if (!motor_is_off()) { platform_log_write("ERR OBS busy\r\n"); return; }
+    if (strcmp(args,"JOG 60")==0 || strcmp(args,"JOG -60")==0) {
+        if (observer_capture_start(args[4]=='-' ? -1 : 1,&key_limits)) {
+            key_target_rpm=0;
+            platform_log_write("OK OBS JOG 500ms\r\n");
+        } else {
+            log_integer("ERR OBS blockers=",motor_start_blockers());
+            platform_log_write("\r\n");
+        }
+        return;
+    }
+    bool test=strncmp(args,"TEST ",5)==0;
+    if (!test && strncmp(args,"RUN ",4)!=0) { platform_log_write("ERR OBS command\r\n"); return; }
+    const char *id=args+(test ? 5 : 4);
+    if (*id<'1' || *id>(test ? '5' : '4') || id[1]) { platform_log_write("ERR OBS id\r\n"); return; }
+    unsigned kind=*id-'0';
+    for (int dir=1; dir>=((test && kind<5) ? -1 : 1); dir-=2) {
+        ObserverResult r=test ? observer_selftest(kind,dir) : observer_replay(kind);
+        if (!r.frames) { platform_log_write("ERR OBS empty\r\n"); return; }
+        log_integer(test ? "OBS TEST id=" : "OBS RUN id=",kind);
+        if (test && kind<5) { log_integer(" dir=",dir); }
+        log_integer(" frames=",r.frames);
+        log_integer(" angle_mdeg=",r.angle_mdeg);
+        log_integer(" rpm=",r.rpm);
+        log_integer(" avg_ticks=",r.average_ticks);
+        log_integer(" peak_ticks=",r.peak_ticks);
+        if (test) {
+            if (kind<5) {
+                log_integer(" max_error_mdeg=",r.max_error_mdeg);
+                log_integer(" max_error_mrpm=",r.max_error_mrpm);
+            }
+            log_integer(" pass=",r.pass);
+        } else {
+            log_integer(" finite=",r.pass);
+        }
+        platform_log_write("\r\n");
+    }
+}
+
 static void handle_command(const char *line)
 {
     if (strcmp(line, "STOP") == 0) {
@@ -224,6 +266,8 @@ static void handle_command(const char *line)
         start_drive(false, strcmp(line, "START TEST") == 0);
     } else if (strcmp(line, "UP") == 0 || strcmp(line, "DOWN") == 0) {
         step_speed(strcmp(line, "UP") == 0, false);
+    } else if (strncmp(line, "OBS ", 4) == 0) {
+        handle_observer(line+4);
     } else if (strcmp(line, "STATUS") == 0) {
         platform_log_write("OK STATUS\r\n");
         log_timing();
