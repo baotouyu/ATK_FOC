@@ -16,6 +16,9 @@ int platform_read_char(void);
 /* 单调毫秒计数，按 uint32_t 自然回绕。 */
 uint32_t platform_millis(void);
 
+/* 位 0、1、2 分别表示 KEY0、KEY1、KEY2，按下时置位。 */
+uint8_t platform_keys_down(void);
+
 /* 等待下一次中断，返回后由应用重新检查时间。 */
 void platform_idle(void);
 

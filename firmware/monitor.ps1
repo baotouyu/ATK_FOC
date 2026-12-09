@@ -7,13 +7,49 @@ param(
     [ValidateRange(0, 2147483647)]
     [int]$Seconds = 0,
     [Parameter(ParameterSetName='Monitor')]
-    [ValidatePattern('\A(?:STATUS|STOP|CLEAR|(?:JOG|TIMING) [+-]?[0-9]+ [0-9]+ [0-9]+ [0-9]+ [+-]?[0-9]+)\z')]
+    [ValidatePattern('\A(?:STATUS|STOP|CLEAR|TRACE|(?:JOG|TIMING) [+-]?[0-9]+ [0-9]+ [0-9]+ [0-9]+ [+-]?[0-9]+)\z')]
     [string]$Command,
     [Parameter(Mandatory, ParameterSetName='Terminal')]
     [switch]$Terminal
 )
 
 $ErrorActionPreference = 'Stop'
+function Save-Trace($Serial) {
+    $lines = [Collections.Generic.List[string]]::new()
+    $metadata = ''
+    $timing = ''
+    $count = 0
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    $Serial.WriteLine('TRACE')
+    while ($timer.Elapsed.TotalSeconds -lt 45) {
+        try { $row = $Serial.ReadLine().TrimEnd([char]13) }
+        catch [TimeoutException] { continue }
+        if ($row -match '^ERR (?:TRACE|COMMAND)') { throw $row }
+        if ($row -match '^TRACE rows=(\d+) rpm=(-?\d+) faults=\d+$') {
+            $metadata = $row
+            $count = [int]$Matches[1]
+            $rpm = $Matches[2]
+        } elseif ($metadata -and $row.StartsWith('TIMING ')) {
+            $timing = $row
+        } elseif ($metadata -and $row.StartsWith('time_us,')) {
+            $lines.Add($row)
+        } elseif ($lines.Count -and $row -eq 'END TRACE') {
+            if (!$timing -or $lines.Count -ne $count + 1) { throw '采样行数或计时记录不完整。' }
+            $dir = [IO.Directory]::CreateDirectory((Join-Path $PSScriptRoot '..\实板记录'))
+            $name = 'jog_{0}_{1:yyyyMMdd_HHmmss_fff}' -f $rpm,(Get-Date)
+            $path = Join-Path $dir.FullName $name
+            [IO.File]::WriteAllLines("$path.csv", $lines)
+            [IO.File]::WriteAllLines("$path.txt", [string[]]@($metadata,$timing))
+            Write-Host "已保存 $count 行：$path.csv"
+            return
+        } elseif ($lines.Count) {
+            if ($row -notmatch '^-?\d+(,-?\d+){14}$') { throw "采样行格式错误：$row" }
+            $lines.Add($row)
+        }
+    }
+    throw '等待采样导出超时。'
+}
+
 function Show-TerminalPrompt([string]$Line) {
     # 保留一列，避免编辑行在窗口右端自动换行。
     $visible = [Math]::Max(1, [Console]::WindowWidth - 7)
@@ -30,6 +66,7 @@ status  查状态    stop  关断输出    clear  确认故障    exit  退出
 limits 母线下限mV 母线上限mV 相电流上限mA 板温上限°C   设置本窗口的保护参数
 jog 转速rpm   使用上述参数点动 500 ms，也可输入完整的五参数 JOG 命令
 timing 转速rpm   在输出关闭时按相同参数测量 500 ms 控制时序
+trace   停机后将本次点动的波形和计时记录保存到项目的实板记录目录
 '@
     $limits = ''
     $line = ''
@@ -58,6 +95,10 @@ timing 转速rpm   在输出关闭时按相同参数测量 500 ms 控制时序
                     '^$' { break }
                     '^EXIT$' { return }
                     '^HELP$' { [Console]::WriteLine($helpText); break }
+                    '^TRACE$' {
+                        try { Save-Trace $Serial } catch { [Console]::WriteLine($_.Exception.Message) }
+                        break
+                    }
                     '^LIMITS (\d+ \d+ \d+ [+-]?\d+)$' {
                         $limits = $Matches[1]
                         [Console]::WriteLine("本次点动保护参数：$limits")
@@ -104,12 +145,17 @@ if (-not $Port) {
 
 $serial = [IO.Ports.SerialPort]::new($Port, 115200, [IO.Ports.Parity]::None, 8, [IO.Ports.StopBits]::One)
 $serial.Handshake = [IO.Ports.Handshake]::None
+$serial.ReadBufferSize = 65536
 $serial.ReadTimeout = 250
 try {
     try { $serial.Open() }
     catch [System.UnauthorizedAccessException] { throw "无法打开 $Port，请先关闭占用它的串口窗口。" }
     if ($Terminal) {
         Start-SerialTerminal $serial
+        return
+    }
+    if ($Command -eq 'TRACE') {
+        Save-Trace $serial
         return
     }
     if ($Command) {

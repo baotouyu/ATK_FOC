@@ -5,6 +5,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+enum { KEY_RPM_START = 60, KEY_RPM_STEP = 60, KEY_RPM_MAX = 2800, KEY_DEBOUNCE_MS = 20 };
+static const MotorLimits key_limits = {21.0f, 25.0f, 6.0f, 45.0f};
+static int32_t key_target_rpm;
+
 /* 前台按整数单位输出，避免在电流中断中格式化或等待串口。 */
 static void log_integer(const char *label, int32_t value)
 {
@@ -23,12 +27,14 @@ static void log_integer(const char *label, int32_t value)
 
 static void log_measurements(void)
 {
-    MotorSample sample;
+    MotorStatus status;
+    motor_read_status(&status);
     float temperature;
-    MotorState state = motor_state();
+    MotorState state = status.state;
     platform_log_write("ATK_FOC drive=");
-    platform_log_write(motor_measuring() ? "OFF" : state == MOTOR_RUNNING ? "RUNNING" : state == MOTOR_ARMING ? "ARMING" : "OFF");
-    if (motor_read(&sample)) {
+    platform_log_write(status.measuring ? "OFF" : state == MOTOR_RUNNING ? "RUNNING" : state == MOTOR_ARMING ? "ARMING" : "OFF");
+    if (status.have_sample) {
+        const MotorSample sample = status.sample;
         log_integer(" bus_mV=", (int32_t)(sample.bus_v * 1000.0f));
         log_integer(" currents_valid=", sample.currents_valid);
         if (sample.currents_valid) {
@@ -40,7 +46,28 @@ static void log_measurements(void)
             log_integer(" board_cC=", (int32_t)(temperature * 100.0f));
         }
     }
-    log_integer(" faults=", (int32_t)motor_faults());
+    log_integer(" faults=", (int32_t)status.faults);
+    if (status.faults & MOTOR_FAULT_BUS) {
+        MotorTiming t;
+        motor_read_timing(&t);
+        log_integer(" trip_bus_mV=", (int32_t)(1000.0f * t.bus_fault_v));
+        log_integer(" trip_min_mV=", (int32_t)(1000.0f * t.bus_min_v));
+        log_integer(" trip_max_mV=", (int32_t)(1000.0f * t.bus_max_v));
+        log_integer(" trip_seq=", (int32_t)t.bus_fault_sequence);
+    }
+    if (status.faults & MOTOR_FAULT_CURRENT) {
+        MotorTiming t;
+        motor_read_timing(&t);
+        const MotorSample *s = &t.current_fault_sample;
+        log_integer(" trip_seq=", (int32_t)s->sequence);
+        log_integer(" trip_iu_mA=", (int32_t)(1000.0f * s->current_a[0]));
+        log_integer(" trip_iv_mA=", (int32_t)(1000.0f * s->current_a[1]));
+        log_integer(" trip_iw_mA=", (int32_t)(1000.0f * s->current_a[2]));
+        log_integer(" trip_limit_mA=", (int32_t)(1000.0f * t.current_limit_a));
+        log_integer(" trip_mask=", s->measured_mask);
+        log_integer(" trip_bus_mV=", (int32_t)(1000.0f * s->bus_v));
+    }
+    if (key_target_rpm && state != MOTOR_OFF) { log_integer(" key_target_rpm=", key_target_rpm); }
     platform_log_write("\r\n");
 }
 
@@ -61,6 +88,14 @@ static void log_timing(void)
         }
     }
     log_integer(" first=", t.first.reason);
+    log_integer(" shifted_frames=", t.shifted_frames);
+    log_integer(" max_shift_ticks=", t.max_shift_ticks);
+    if (t.window_fault) {
+        log_integer(" window_fault_seq=", t.window_fault_sequence);
+        log_integer(" req_ccr_u=", t.window_fault_ccr[0]);
+        log_integer(" req_ccr_v=", t.window_fault_ccr[1]);
+        log_integer(" req_ccr_w=", t.window_fault_ccr[2]);
+    }
     if (t.first.reason) {
         MotorTimingFault *f = &t.first;
         log_integer(" state=", f->state);
@@ -88,6 +123,42 @@ static void log_timing(void)
     platform_log_write("\r\n");
 }
 
+static void log_trace(void)
+{
+    if (!motor_is_off()) { platform_log_write("ERR TRACE busy\r\n"); return; }
+    const IfTraceRow *rows;
+    float rpm;
+    unsigned count = if_control_trace(&rows, &rpm);
+    if (!count) { platform_log_write("ERR TRACE empty\r\n"); return; }
+    log_integer("TRACE rows=", (int32_t)count);
+    log_integer(" rpm=", (int32_t)rpm);
+    log_integer(" faults=", (int32_t)motor_faults());
+    platform_log_write("\r\n");
+    log_timing();
+    platform_log_write("time_us,sequence,stage,field_mrpm,angle_urad,bus_mV,measured_mask,"
+                       "iu_mA,iv_mA,iw_mA,id_ref_mA,id_mA,iq_ref_mA,iq_mA,ccr_ticks\r\n");
+    for (unsigned i = 0; i < count; ++i) {
+        const IfTraceRow *r = &rows[i];
+        log_integer("", (int32_t)r->time_us);
+        log_integer(",", (int32_t)r->sequence);
+        log_integer(",", r->stage);
+        log_integer(",", (int32_t)(1000.0f * r->field_rpm));
+        log_integer(",", (int32_t)(1000000.0f * r->angle_rad));
+        log_integer(",", (int32_t)(1000.0f * r->bus_v));
+        log_integer(",", r->measured_mask);
+        for (unsigned p = 0; p < 3; ++p) {
+            log_integer(",", (int32_t)(1000.0f * r->current_a[p]));
+        }
+        log_integer(",", (int32_t)(1000.0f * r->id_ref));
+        log_integer(",", (int32_t)(1000.0f * r->id));
+        platform_log_write(",0"); /* 部署模型 IF_Zero 为 q 轴给定。 */
+        log_integer(",", (int32_t)(1000.0f * r->iq));
+        log_integer(",", r->remaining);
+        platform_log_write("\r\n");
+    }
+    platform_log_write("END TRACE\r\n");
+}
+
 /* JOG 的五个十进制整数依次为 rpm、母线下限/上限 mV、相电流上限 mA、板温上限 °C。 */
 static bool parse_jog(const char *args, int32_t values[5])
 {
@@ -110,10 +181,13 @@ static void handle_command(const char *line)
 {
     if (strcmp(line, "STOP") == 0) {
         motor_disable();
+        key_target_rpm = 0;
         platform_log_write("OK STOP\r\n");
     } else if (strcmp(line, "STATUS") == 0) {
         platform_log_write("OK STATUS\r\n");
         log_timing();
+    } else if (strcmp(line, "TRACE") == 0) {
+        log_trace();
     } else if (strcmp(line, "CLEAR") == 0) {
         platform_log_write(motor_clear_fault() ? "OK CLEAR\r\n" : "ERR CLEAR\r\n");
     } else {
@@ -131,6 +205,7 @@ static void handle_command(const char *line)
         bool accepted = measuring ? if_control_measure((float)args[0], &limits, 500u)
                                   : if_control_jog((float)args[0], &limits, 500u);
         if (accepted) {
+            key_target_rpm = 0;
             platform_log_write(measuring ? "OK TIMING 500ms\r\n" : "OK JOG 500ms\r\n");
         } else {
             log_integer("ERR JOG blockers=", (int32_t)motor_start_blockers());
@@ -138,6 +213,68 @@ static void handle_command(const char *line)
         }
     }
     log_measurements();
+}
+
+/* 上电视作三键已按住，先稳定松开才接受新按下沿。长按仅触发一次。 */
+static uint8_t key_presses(uint32_t now, uint8_t raw)
+{
+    static uint8_t candidate = 7u, stable = 7u;
+    static uint32_t changed[3];
+    uint8_t presses = 0;
+    for (unsigned i = 0; i < 3; ++i) {
+        uint8_t bit = (uint8_t)(1u << i);
+        if ((raw ^ candidate) & bit) {
+            candidate ^= bit;
+            changed[i] = now;
+        } else if (((stable ^ candidate) & bit) && now - changed[i] >= KEY_DEBOUNCE_MS) {
+            stable ^= bit;
+            presses |= stable & bit;
+        }
+    }
+    return presses;
+}
+
+static void poll_keys(void)
+{
+    static uint32_t last_poll;
+    uint32_t now = platform_millis();
+    if (now == last_poll) { return; }
+    last_poll = now;
+    uint8_t raw = platform_keys_down();
+    uint8_t pressed = key_presses(now, raw);
+    if (!pressed) { return; }
+    if (pressed & 1u) {
+        if (!motor_is_off()) {
+            motor_disable();
+            key_target_rpm = 0;
+            platform_log_write("OK KEY0 STOP\r\n");
+        } else if (raw == 1u) {
+            if (if_control_start(KEY_RPM_START, &key_limits)) {
+                key_target_rpm = KEY_RPM_START;
+                log_integer("OK KEY0 START target_rpm=", key_target_rpm);
+            } else {
+                key_target_rpm = 0;
+                log_integer("ERR KEY0 blockers=", (int32_t)motor_start_blockers());
+            }
+            platform_log_write("\r\n");
+        }
+        return;
+    }
+    if (!key_target_rpm || motor_is_off() || (raw != 2u && raw != 4u)) { return; }
+    int32_t next = key_target_rpm;
+    if (pressed & 2u) {
+        next += KEY_RPM_STEP;
+        if (next > KEY_RPM_MAX) { next = KEY_RPM_MAX; }
+    } else if ((pressed & 4u) && next > KEY_RPM_START) {
+        /* 回到严格小于当前给定的上一档，包括 2800 → 2760。 */
+        int32_t lower_step = (next - KEY_RPM_START - 1) / KEY_RPM_STEP;
+        next = KEY_RPM_START + lower_step * KEY_RPM_STEP;
+    }
+    if (if_control_set_field_rpm((float)next)) {
+        key_target_rpm = next;
+        log_integer("OK KEY target_rpm=", next);
+        platform_log_write("\r\n");
+    }
 }
 
 static void poll_commands(void)
@@ -170,6 +307,7 @@ int main(void)
     motor_init();
     uint32_t last_log = platform_millis() - 1000u;
     for (;;) {
+        poll_keys();
         poll_commands();
         uint32_t now = platform_millis();
         if (now - last_log >= 1000u) {

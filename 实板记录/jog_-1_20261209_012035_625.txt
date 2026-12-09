@@ -1,0 +1,2 @@
+TRACE rows=975 rpm=-1 faults=0
+TIMING gates_inhibited=1 commits=9987 min_ccr_ticks=157 min_seq=28914 min_adc_to_call=368 min_adc_to_control=1276 min_adc_to_ccr=1386 min_adc_to_valley_irq=1570 first=0

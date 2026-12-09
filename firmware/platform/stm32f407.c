@@ -17,7 +17,7 @@ void platform_init(void)
     GPIO_InitTypeDef gpio;
     USART_InitTypeDef uart;
 
-    RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOB, ENABLE);
+    RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOB | RCC_AHB1Periph_GPIOE, ENABLE);
     RCC_APB2PeriphClockCmd(RCC_APB2Periph_USART1, ENABLE);
 
     /* JP7 连接 PB6/TX、PB7/RX 到 CH340C。 */
@@ -30,6 +30,12 @@ void platform_init(void)
     gpio.GPIO_Speed = GPIO_Speed_25MHz;
     gpio.GPIO_PuPd = GPIO_PuPd_UP;
     GPIO_Init(GPIOB, &gpio);
+
+    /* ATK-DMF407 V1.2 原理图第 2、5 页。PE2/PE3/PE4 按下接地。 */
+    gpio.GPIO_Pin = GPIO_Pin_2 | GPIO_Pin_3 | GPIO_Pin_4;
+    gpio.GPIO_Mode = GPIO_Mode_IN;
+    gpio.GPIO_PuPd = GPIO_PuPd_UP;
+    GPIO_Init(GPIOE, &gpio);
 
     USART_StructInit(&uart);
     uart.USART_BaudRate = 115200;
@@ -83,6 +89,11 @@ void platform_log_write(const char *text)
 uint32_t platform_millis(void)
 {
     return milliseconds;
+}
+
+uint8_t platform_keys_down(void)
+{
+    return (uint8_t)((~GPIOE->IDR >> 2) & 7u);
 }
 
 void platform_idle(void)

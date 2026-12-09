@@ -30,9 +30,22 @@ typedef struct {
 /* 在 ADC 中断内执行。填写下一周期的 U/V/W 占空比；返回 false 请求故障关断。
  * slow_tick 每五帧为真。回调仅在显式使能之后运行。 */
 typedef bool (*MotorStep)(const MotorSample *sample, bool slow_tick, float duty[3]);
+/* 成功写完三相 CCR 后调用，count 为本次运行从 1 开始的提交序号。 */
+typedef void (*MotorCommit)(const MotorSample *sample, uint32_t count, uint16_t remaining);
+bool motor_run_traced_for(MotorStep step, const MotorLimits *limits, uint32_t duration_ms,
+                          bool measuring, MotorCommit observe);
 
 typedef enum { MOTOR_OFF, MOTOR_ARMING, MOTOR_RUNNING } MotorState;
 MotorState motor_state(void);
+
+typedef struct {
+    MotorState state;
+    uint32_t faults;
+    bool measuring, have_sample;
+    MotorSample sample;
+} MotorStatus;
+/* 状态、故障位和最近采样取自同一次前台快照。 */
+void motor_read_status(MotorStatus *result);
 
 typedef enum { TIMING_OK, TIMING_CCR_DEADLINE, TIMING_ADC_READY, TIMING_VALLEY_EMPTY } MotorTimingReason;
 typedef struct {
@@ -56,6 +69,13 @@ typedef struct {
     bool valley_seen;
     uint32_t commits, min_ticks;
     bool measuring;
+    uint32_t bus_fault_sequence;
+    float bus_fault_v, bus_min_v, bus_max_v;
+    MotorSample current_fault_sample;
+    float current_limit_a;
+    uint32_t shifted_frames, window_fault_sequence;
+    uint16_t max_shift_ticks, window_fault_ccr[3];
+    bool window_fault;
 } MotorTiming;
 void motor_read_timing(MotorTiming *result);
 

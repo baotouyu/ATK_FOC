@@ -6,6 +6,7 @@
 
 /* PM1：84 MHz / (2 × 2100) = 20 kHz。计数上行至峰值前 1 µs 触发采样。 */
 enum { PERIOD = 2100, TRIGGER = PERIOD - 84, SETTLE = 252, DEAD_TIME = 84,
+       SAMPLE_CCR_MAX = TRIGGER - SETTLE, MIN_SHIFTED_CCR = DEAD_TIME / 2 + 1,
        ZERO_FRAMES = 256, ADC_MAX = 4095 };
 static const float volts_per_count = 3.3f / ADC_MAX;
 static const uint16_t pwm_pins = GPIO_Pin_13 | GPIO_Pin_14 | GPIO_Pin_15;
@@ -17,6 +18,7 @@ static volatile bool have_sample;
 static volatile MotorSample latest;
 static MotorLimits limits;
 static MotorStep controller;
+static MotorCommit after_commit;
 static uint16_t hot_adc;
 static uint16_t zero_count;
 static uint32_t zero_sum[3];
@@ -230,6 +232,16 @@ bool motor_read(MotorSample *sample)
     return ok;
 }
 
+void motor_read_status(MotorStatus *result)
+{
+    uint32_t key = lock_irqs();
+    result->state = state;
+    result->measuring = timing.measuring;
+    result->faults = faults;
+    result->have_sample = motor_read(&result->sample);
+    __set_PRIMASK(key);
+}
+
 static void calibrate(const uint16_t raw[3])
 {
     for (unsigned i = 0; i < 3; ++i) {
@@ -284,7 +296,8 @@ static uint32_t sample_fault(const MotorSample *s, const MotorLimits *active, ui
     return 0;
 }
 
-static bool begin_run(MotorStep step, const MotorLimits *requested, uint32_t duration_ms, bool measuring)
+static bool begin_run(MotorStep step, const MotorLimits *requested, uint32_t duration_ms,
+                      bool measuring, MotorCommit observe)
 {
     if (!step || !requested ||
         !(requested->bus_min_v > 0 && requested->bus_max_v > requested->bus_min_v &&
@@ -314,6 +327,7 @@ static bool begin_run(MotorStep step, const MotorLimits *requested, uint32_t dur
     if (ok) {
         limits = *requested;
         controller = step;
+        after_commit = observe;
         hot_adc = threshold;
         enabled_at_ms = platform_millis();
         run_duration_ms = duration_ms;
@@ -329,12 +343,18 @@ static bool begin_run(MotorStep step, const MotorLimits *requested, uint32_t dur
 
 bool motor_enable_for(MotorStep step, const MotorLimits *requested, uint32_t duration_ms)
 {
-    return begin_run(step, requested, duration_ms, false);
+    return begin_run(step, requested, duration_ms, false, NULL);
 }
 
 bool motor_measure_for(MotorStep step, const MotorLimits *requested, uint32_t duration_ms)
 {
-    return duration_ms && begin_run(step, requested, duration_ms, true);
+    return duration_ms && begin_run(step, requested, duration_ms, true, NULL);
+}
+
+bool motor_run_traced_for(MotorStep step, const MotorLimits *requested, uint32_t duration_ms,
+                          bool measuring, MotorCommit observe)
+{
+    return duration_ms && begin_run(step, requested, duration_ms, measuring, observe);
 }
 
 bool motor_enable(MotorStep step, const MotorLimits *requested)
@@ -376,17 +396,40 @@ bool motor_clear_fault(void)
     return ok;
 }
 
-static void apply_duty(const float duty[3])
+static void apply_duty(const float duty[3], const MotorSample *sample)
 {
     uint16_t ticks[3];
+    uint16_t shift = 0;
     uint8_t valid = 0;
     unsigned count = 0;
     for (unsigned i = 0; i < 3; ++i) {
         if (!(duty[i] >= 0.0f && duty[i] <= 1.0f)) { trip(MOTOR_FAULT_COMMAND); return; }
         ticks[i] = (uint16_t)(duty[i] * PERIOD + 0.5f);
-        if (ticks[i] <= TRIGGER - SETTLE) { valid |= 1u << i; ++count; }
+        if (ticks[i] <= SAMPLE_CCR_MAX) { valid |= 1u << i; ++count; }
     }
-    if (count < 2) { trip(MOTOR_FAULT_SAMPLE); return; }
+    if (count < 2) {
+        uint16_t low = ticks[0], high = ticks[0];
+        for (unsigned i = 1; i < 3; ++i) {
+            if (ticks[i] < low) { low = ticks[i]; }
+            if (ticks[i] > high) { high = ticks[i]; }
+        }
+        /* 中间值刚好进入窗口所需的最小公共偏移，三组相间计数差均保留。 */
+        uint16_t middle = ticks[0] + ticks[1] + ticks[2] - low - high;
+        shift = middle - SAMPLE_CCR_MAX;
+        /* 中心对齐时完整指令脉宽为 2 × CCR，平移后仍须宽于硬件死区。 */
+        if (low < shift + MIN_SHIFTED_CCR) {
+            trip(MOTOR_FAULT_SAMPLE);
+            timing.window_fault = true;
+            timing.window_fault_sequence = sample->sequence;
+            for (unsigned i = 0; i < 3; ++i) { timing.window_fault_ccr[i] = ticks[i]; }
+            return;
+        }
+        valid = 0;
+        for (unsigned i = 0; i < 3; ++i) {
+            ticks[i] -= shift;
+            if (ticks[i] <= SAMPLE_CCR_MAX) { valid |= 1u << i; }
+        }
+    }
     /* 离开零点前完成三个影子寄存器写入，预留 2 µs。 */
     uint32_t key = lock_irqs();
     if (state != MOTOR_RUNNING) {
@@ -410,12 +453,17 @@ static void apply_duty(const float duty[3])
     window_mask = valid;
     frame_ready = true;
     ++timing.commits;
+    if (shift) {
+        ++timing.shifted_frames;
+        if (shift > timing.max_shift_ticks) { timing.max_shift_ticks = shift; }
+    }
     if (remaining < timing.min_ticks) {
         timing.min_ticks = remaining;
         timing.tightest = frame;
         timing.valley_seen = false;
     }
     __set_PRIMASK(key);
+    if (after_commit) { after_commit(sample, timing.commits, (uint16_t)remaining); }
 }
 
 void ADC_IRQHandler(void)
@@ -448,7 +496,19 @@ void ADC_IRQHandler(void)
     have_sample = complete;
     if (state == MOTOR_OFF) { return; }
     uint32_t cause = sample_fault(&s, &limits, hot_adc);
-    if (cause) { trip(cause); return; }
+    if (cause) {
+        trip(cause);
+        if (cause == MOTOR_FAULT_BUS) {
+            timing.bus_fault_sequence = s.sequence;
+            timing.bus_fault_v = s.bus_v;
+            timing.bus_min_v = limits.bus_min_v;
+            timing.bus_max_v = limits.bus_max_v;
+        } else if (cause == MOTOR_FAULT_CURRENT) {
+            timing.current_fault_sample = s;
+            timing.current_limit_a = limits.current_max_a;
+        }
+        return;
+    }
     if (frame_ready) {
         timing_trip(TIMING_ADC_READY, TIM1->CNT, TIM1->CR1, TIM1->SR, TIM2->CNT);
         return;
@@ -462,7 +522,7 @@ void ADC_IRQHandler(void)
         if (!controller(&s, slow_tick, duty)) { trip(MOTOR_FAULT_COMMAND); return; }
         frame.control_cycles = TIM2->CNT;
         frame.stage = 2;
-        apply_duty(duty);
+        apply_duty(duty, &s);
     } else {
         frame_ready = state == MOTOR_ARMING;
     }

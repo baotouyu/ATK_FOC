@@ -2,7 +2,42 @@
 #include "generated/AtkIfControl.h"
 #include <math.h>
 
-static float target_rpm;
+/* 前台更新，ADC 中断读取；F407 对齐的 32 位访问为单次传送。 */
+static volatile float target_rpm;
+
+/* 500 ms 点动，145–170 ms 每 50 µs 一行，其余每 1 ms 一行。 */
+enum { TRACE_CAPACITY = 975 };
+static IfTraceRow trace[TRACE_CAPACITY];
+static volatile unsigned trace_count;
+static float trace_rpm;
+
+static void capture(const MotorSample *s, uint32_t count, uint16_t remaining)
+{
+    uint32_t index = count - 1u;
+    if ((index < 2900u || index >= 3400u) && index % 20u != 0) { return; }
+    if (trace_count == TRACE_CAPACITY) { return; }
+    IfTraceRow *r = &trace[trace_count];
+    r->time_us = index * 50u;
+    r->sequence = s->sequence;
+    r->remaining = remaining;
+    r->measured_mask = s->measured_mask;
+    r->bus_v = s->bus_v;
+    for (unsigned i = 0; i < 3; ++i) { r->current_a[i] = s->current_a[i]; }
+    r->field_rpm = AtkIfControl_Y.Startup_Trace[0];
+    r->angle_rad = AtkIfControl_Y.Startup_Trace[1];
+    r->stage = (uint8_t)AtkIfControl_Y.Startup_Trace[2];
+    r->id_ref = AtkIfControl_Y.Startup_Trace[3];
+    r->id = AtkIfControl_Y.Idq_A[0];
+    r->iq = AtkIfControl_Y.Idq_A[1];
+    ++trace_count;
+}
+
+unsigned if_control_trace(const IfTraceRow **rows, float *requested_rpm)
+{
+    *rows = trace;
+    *requested_rpm = trace_rpm;
+    return motor_is_off() ? trace_count : 0;
+}
 
 static bool if_control_step(const MotorSample *sample, bool slow_tick, float duty[3])
 {
@@ -28,14 +63,26 @@ static bool start(float field_rpm, const MotorLimits *limits, uint32_t duration_
     if (!motor_is_off() || !isfinite(field_rpm)) { return false; }
     AtkIfControl_initialize();
     target_rpm = field_rpm;
-    if (measuring) { return motor_measure_for(if_control_step, limits, duration_ms); }
-    if (duration_ms) { return motor_enable_for(if_control_step, limits, duration_ms); }
-    return motor_enable(if_control_step, limits);
+    unsigned previous = trace_count;
+    trace_count = 0;
+    bool accepted = duration_ms
+        ? motor_run_traced_for(if_control_step, limits, duration_ms, measuring, capture)
+        : motor_enable(if_control_step, limits);
+    if (accepted) { trace_rpm = field_rpm; }
+    else { trace_count = previous; }
+    return accepted;
 }
 
 bool if_control_start(float field_rpm, const MotorLimits *limits)
 {
     return start(field_rpm, limits, 0u, false);
+}
+
+bool if_control_set_field_rpm(float field_rpm)
+{
+    if (motor_is_off() || !isfinite(field_rpm)) { return false; }
+    target_rpm = field_rpm;
+    return true;
 }
 
 bool if_control_jog(float field_rpm, const MotorLimits *limits, uint32_t duration_ms)
