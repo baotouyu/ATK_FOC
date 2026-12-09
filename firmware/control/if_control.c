@@ -1,5 +1,6 @@
 #include "if_control.h"
 #include "generated/AtkIfControl.h"
+#include "observers/key_pll.h"
 #include <math.h>
 #include <stddef.h>
 
@@ -59,20 +60,46 @@ static bool if_control_step(const MotorSample *sample, bool slow_tick, float dut
     return true; /* 后端统一检查三相占空比、采样窗口及提交时限。 */
 }
 
+static bool key_step(const MotorSample *sample, bool slow_tick, float duty[3])
+{
+    float angle;
+    int feedback = key_pll_angle(sample->sequence, &angle);
+    if (feedback < 0) { return false; }
+    if (feedback > 0) {
+        /* 生成的模型先积分再 Park。预置上一帧角度，以 PLL 转子角加有界负载角
+         * 控制当前矢量。电流 PI、速度斜坡和切回 I-F 时的相位连续。 */
+        angle -= AtkIfControl_DW.speed * (0.20943951f * 0.00005f);
+        if (angle < 0) { angle += 6.28318531f; }
+        AtkIfControl_DW.angle = angle;
+        AtkIfControl_DW.angleResidual = 0;
+    }
+    bool ok = if_control_step(sample, slow_tick, duty);
+    if (feedback > 0) { AtkIfControl_Y.Startup_Trace[2] = 5; }
+    return ok;
+}
+
 static bool start(float field_rpm, const MotorLimits *limits, uint32_t duration_ms, bool measuring,
                   MotorCommit observe)
 {
     if (!motor_is_off() || !isfinite(field_rpm)) { return false; }
+    bool with_pll = observe == key_pll_collect;
+    key_pll_reset(with_pll);
     AtkIfControl_initialize();
     target_rpm = field_rpm;
     unsigned previous = trace_count;
     trace_count = 0;
+    MotorStep step = with_pll ? key_step : if_control_step;
     bool accepted = duration_ms
-        ? motor_run_traced_for(if_control_step, limits, duration_ms, measuring, observe)
-        : motor_enable(if_control_step, limits);
+        ? motor_run_traced_for(step, limits, duration_ms, measuring, observe)
+        : motor_enable_observed(step, limits, observe);
     if (accepted) { trace_rpm = field_rpm; }
     else { trace_count = previous; }
     return accepted;
+}
+
+bool if_control_key_start(float rpm, const MotorLimits *limits, uint32_t duration_ms)
+{
+    return rpm > 0 && start(rpm, limits, duration_ms, false, key_pll_collect);
 }
 
 bool if_control_start(float field_rpm, const MotorLimits *limits)

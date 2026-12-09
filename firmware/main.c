@@ -183,8 +183,7 @@ static bool parse_jog(const char *args, int32_t values[5])
 static void start_drive(bool from_key, bool timed)
 {
     if (!motor_is_off()) { platform_log_write("ERR START busy\r\n"); return; }
-    bool ok = timed ? if_control_start_for(KEY_RPM_START, &key_limits, 60000u)
-                    : if_control_start(KEY_RPM_START, &key_limits);
+    bool ok = if_control_key_start(KEY_RPM_START, &key_limits, timed ? 60000u : 0u);
     key_target_rpm = ok ? KEY_RPM_START : 0;
     if (ok) {
         log_integer(from_key ? "OK KEY0 START target_rpm=" : "OK START target_rpm=", key_target_rpm);
@@ -227,6 +226,9 @@ static void handle_observer(const char *args)
         log_integer(" max_latency_ticks=",data.worst_ticks);
         log_integer(" rpm_milli=",(int32_t)(1000*data.rpm));
         log_integer(" angle_urad=",(int32_t)(1000000*data.angle_rad));
+        log_integer(" mode=",data.mode);
+        log_integer(" handoffs=",data.handoffs);
+        log_integer(" load_mrad=",(int32_t)(1000*data.load_angle));
         platform_log_write("\r\n");
         return;
     }

@@ -29,6 +29,9 @@ ObserverResult observer_replay(unsigned kind);
 typedef struct {
     uint32_t updates, late, worst_ticks;
     float rpm, angle_rad;
+    uint32_t handoffs;
+    int mode;  /* 0 点动采集，1 按键 I-F，2 PLL 接管，3 反馈异常。 */
+    float load_angle;
 } ObserverLive;
 ObserverLive observer_live_status(void);
 #endif

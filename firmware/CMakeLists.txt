@@ -21,8 +21,8 @@ add_executable(atk_foc
 )
 set_source_files_properties(platform/stm32f407_motor.c firewater.c PROPERTIES COMPILE_OPTIONS "-O2")
 file(GLOB observer_sources CONFIGURE_DEPENDS "control/observers/generated/*.c")
-target_sources(atk_foc PRIVATE control/observers/observer_bench.c control/observers/live_pll.c ${observer_sources})
-set_source_files_properties(control/observers/observer_bench.c control/observers/live_pll.c ${observer_sources} PROPERTIES COMPILE_OPTIONS "-O2")
+target_sources(atk_foc PRIVATE control/observers/observer_bench.c control/observers/live_pll.c control/observers/key_pll.c ${observer_sources})
+set_source_files_properties(control/observers/observer_bench.c control/observers/live_pll.c control/observers/key_pll.c ${observer_sources} PROPERTIES COMPILE_OPTIONS "-O2")
 set_source_files_properties(control/if_control.c control/generated/AtkIfControl.c
     PROPERTIES COMPILE_OPTIONS "-O2;-ffp-contract=off")
 # 快环使用 GCC 的单精度数学内建，允许直接发出 VABS / VSQRT；控制器不读取 errno。

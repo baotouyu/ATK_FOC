@@ -15,6 +15,7 @@ unsigned if_control_trace(const IfTraceRow **rows, float *requested_rpm);
 
 /* 前台显式启动，转速为带符号的旋转磁场同步机械转速。用 motor_disable() 关断。 */
 bool if_control_start(float field_rpm, const MotorLimits *limits);
+bool if_control_key_start(float rpm, const MotorLimits *limits, uint32_t duration_ms);
 /* 从启动时开始计时，更新磁场给定不会延长运行时间。 */
 bool if_control_start_for(float field_rpm, const MotorLimits *limits, uint32_t duration_ms);
 /* 运行中只更新磁场给定，速度斜坡和电流环状态继续推进。 */

@@ -1,5 +1,6 @@
 #include "observer_bench.h"
 #include "live_pll.h"
+#include "key_pll.h"
 #include "generated/observer_step.h"
 #include "generated/hfi_axis.h"
 #include "control/if_control.h"
@@ -24,6 +25,7 @@ static unsigned processed;
 /* 优先级低于 ADC、TIM1 和串口。读已经提交到 RAM 的完整分组。 */
 void PendSV_Handler(void)
 {
+    if (key_pll_enabled()) { key_pll_process(); return; }
     unsigned count = used;
     __DMB();
     while (processed + LIVE_PLL_STRIDE < count) {
@@ -45,7 +47,7 @@ ObserverLive observer_live_status(void)
     __set_BASEPRI_MAX(15u << (8u-__NVIC_PRIO_BITS));
     __DSB();
     __ISB();
-    ObserverLive result=live_stats;
+    ObserverLive result=key_pll_enabled() ? key_pll_status() : live_stats;
     __set_BASEPRI(previous);
     return result;
 }

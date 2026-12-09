@@ -369,6 +369,11 @@ bool motor_enable(MotorStep step, const MotorLimits *requested)
     return motor_enable_for(step, requested, 0u);
 }
 
+bool motor_enable_observed(MotorStep step, const MotorLimits *requested, MotorCommit observe)
+{
+    return begin_run(step, requested, 0u, false, observe);
+}
+
 MotorState motor_state(void) { return state; }
 uint32_t motor_start_blockers(void) { return start_blockers; }
 

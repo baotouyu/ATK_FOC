@@ -36,6 +36,7 @@ typedef void (*MotorCommit)(const MotorSample *sample, uint32_t count, uint16_t 
 void motor_watch_off_samples(bool (*watch)(const MotorSample *sample));
 bool motor_run_traced_for(MotorStep step, const MotorLimits *limits, uint32_t duration_ms,
                           bool measuring, MotorCommit observe);
+bool motor_enable_observed(MotorStep step, const MotorLimits *limits, MotorCommit observe);
 
 typedef enum { MOTOR_OFF, MOTOR_ARMING, MOTOR_RUNNING } MotorState;
 MotorState motor_state(void);

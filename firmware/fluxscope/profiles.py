@@ -11,13 +11,13 @@ LIVE = [
     ("faults", "故障位", "", ""), ("bus_mV", "母线电压", "mV", "bus"),
     ("board_cC", "板温", "0.01 °C", ""), ("valid", "相电流有效", "", ""),
     ("target_rpm", "目标磁场转速", "rpm", "speed"), ("field_rpm", "斜坡磁场转速", "rpm", "speed"),
-    ("angle_mrad", "指令电角度", "mrad", ""), ("stage", "启动阶段", "", ""),
+    ("angle_mrad", "电流矢量控制角", "mrad", ""), ("stage", "控制阶段（5 为 PLL 接管）", "", ""),
     ("id_ref_mA", "d 轴给定", "mA", "dq"), ("id_mA", "d 轴反馈", "mA", "dq"),
     ("iq_mA", "q 轴反馈", "mA", "dq"), ("duty_u", "U 指令占空比", "‰", ""),
     ("duty_v", "V 指令占空比", "‰", ""), ("duty_w", "W 指令占空比", "‰", ""),
     ("u_mv", "U 对母线负端滤波电压", "mV", "bus"), ("v_mv", "V 对母线负端滤波电压", "mV", "bus"),
     ("w_mv", "W 对母线负端滤波电压", "mV", "bus"), ("measured_mask", "直接采样掩码", "", ""),
-    ("pll_updates", "PLL 累计更新", "次", ""), ("pll_rpm", "PLL 最近估速", "rpm", ""),
+    ("pll_updates", "PLL 累计更新", "次", ""), ("pll_rpm", "PLL 估算转速", "rpm", "speed"),
     ("pll_mrad", "PLL 最近电角度", "mrad", ""), ("pll_late", "PLL 累计超期", "次", ""),
     ("pll_ticks", "PLL 最大延迟", "tick", ""),
 ]
@@ -62,7 +62,7 @@ def install_profile(kind, port):
         decode.update(state_channel=3, state_enum_map=STATES, fault_channel=4, fault_map=FAULTS)
         channels[3].update(decoder_type="enum", enum_map=STATES)
         channels[4].update(decoder_type="bitmask", bitmask_map=FAULTS)
-    cards = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 22, 23] if kind == "live" else list(range(min(8, len(fields))))
+    cards = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 23] if kind == "live" else list(range(min(8, len(fields))))
     widgets = [dict(id="atk_values", type="num_grid", title="实时读数", enabled=True, cols=2,
                     cards=[dict(ch=f"CH{i}", dec=0, sub="none", rules=[]) for i in cards]),
                dict(id="atk_curves", type="quick_visibility", title="显示通道", enabled=True, cols=1)]

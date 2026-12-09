@@ -30,5 +30,6 @@ void live_pll_step(LivePllState *s, const ObserverSample *p, int direction)
         error=remainderf(target-s->angle,6.283185307f);
         s->omega=fmaxf(-900,fminf(900,s->omega+dt*22500*error));
     }
+    s->phase_error=error;
     s->angle=remainderf(s->angle+dt*(s->omega+212*error),6.283185307f);
 }

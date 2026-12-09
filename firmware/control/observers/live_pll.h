@@ -5,7 +5,7 @@
 
 enum { LIVE_PLL_STRIDE = 5 };  /* 20 kHz ADC，4 kHz 估算。 */
 typedef struct {
-    float emf[2], angle, omega;
+    float emf[2], angle, omega, phase_error;
 } LivePllState;
 
 /* samples[0] 是上一区间末帧，samples[1..5] 是本区间内的连续 ADC 帧。 */
