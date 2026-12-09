@@ -1,4 +1,5 @@
 #include "platform/platform.h"
+#include "firewater.h"
 #include "platform/motor.h"
 #include "control/if_control.h"
 #include "control/observers/observer_bench.h"
@@ -140,6 +141,7 @@ static void log_trace(void)
                        "iu_mA,iv_mA,iw_mA,id_ref_mA,id_mA,iq_ref_mA,iq_mA,ccr_ticks\r\n");
     for (unsigned i = 0; i < count; ++i) {
         const IfTraceRow *r = &rows[i];
+        if (firewater_active()) { platform_log_write("TRACE_ROW "); }
         log_integer("", (int32_t)r->time_us);
         log_integer(",", (int32_t)r->sequence);
         log_integer(",", r->stage);
@@ -239,6 +241,7 @@ static void handle_observer(const char *args)
         platform_log_write("\r\nsample,iu_ma,iv_ma,iw_ma,ccr_u_minus_v,ccr_w_minus_v,bus_mv\r\n");
         for (unsigned n=0; n<data.drive_count; ++n) {
             const ObserverSample *s = &data.drive[n];
+            if (firewater_active()) { platform_log_write("DRIVE_ROW "); }
             log_integer("", n);
             for (unsigned phase=0; phase<3; ++phase) { log_integer(",",s->current_ma[phase]); }
             log_integer(",",s->u_minus_v);
@@ -249,6 +252,7 @@ static void handle_observer(const char *args)
         platform_log_write("sequence,u_mv,v_mv,w_mv\r\n");
         for (unsigned n=0; n<data.coast_count; ++n) {
             const CoastSample *s = &data.coast[n];
+            if (firewater_active()) { platform_log_write("COAST_ROW "); }
             log_integer("",s->sequence);
             for (unsigned phase=0; phase<3; ++phase) { log_integer(",",(int32_t)(1000*s->phase_v[phase])); }
             platform_log_write("\r\n");
@@ -298,7 +302,10 @@ static void handle_observer(const char *args)
 
 static void handle_command(const char *line)
 {
-    if (strcmp(line, "STOP") == 0) {
+    if (strncmp(line, "SCOPE ", 6) == 0) {
+        firewater_command(line + 6);
+        return;
+    } else if (strcmp(line, "STOP") == 0) {
         motor_disable();
         key_target_rpm = 0;
         platform_log_write("OK STOP\r\n");
@@ -318,7 +325,7 @@ static void handle_command(const char *line)
     } else {
         int32_t args[5];
         bool measuring = strncmp(line, "TIMING ", 7) == 0;
-        if ((!measuring && strncmp(line, "JOG ", 4) != 0) || !parse_jog(line + (measuring ? 6 : 3), args)) {
+        if (!measuring && strncmp(line, "JOG ", 4) != 0) {
             platform_log_write("ERR COMMAND\r\n");
             return;
         }
@@ -326,7 +333,19 @@ static void handle_command(const char *line)
             platform_log_write("ERR JOG busy\r\n");
             return;
         }
-        MotorLimits limits = {args[1] / 1000.0f, args[2] / 1000.0f, args[3] / 1000.0f, (float)args[4]};
+        const char *fields = line + (measuring ? 6 : 3);
+        MotorLimits limits = key_limits;
+        if (parse_jog(fields, args)) {
+            limits = (MotorLimits){args[1] / 1000.0f, args[2] / 1000.0f, args[3] / 1000.0f, (float)args[4]};
+        } else {
+            char *end;
+            long rpm = strtol(fields, &end, 10);
+            if (*end || !rpm || rpm < -KEY_RPM_MAX || rpm > KEY_RPM_MAX) {
+                platform_log_write("ERR COMMAND\r\n");
+                return;
+            }
+            args[0] = (int32_t)rpm;
+        }
         bool accepted = measuring ? if_control_measure((float)args[0], &limits, 500u)
                                   : if_control_jog((float)args[0], &limits, 500u);
         if (accepted) {
@@ -400,7 +419,7 @@ static void poll_commands(void)
         } else if (byte < ' ' || byte > '~' || length == sizeof line - 1u) {
             discard = true;
         } else if (!discard) {
-            line[length++] = (char)byte;
+            line[length++] = (char)(byte >= 'a' && byte <= 'z' ? byte - 'a' + 'A' : byte);
         }
     }
 }
@@ -410,11 +429,15 @@ int main(void)
     platform_init();
     motor_init();
     uint32_t last_log = platform_millis() - 1000u;
+    uint32_t last_faults = 0;
     for (;;) {
         poll_keys();
         poll_commands();
+        firewater_poll();
         uint32_t now = platform_millis();
-        if (now - last_log >= 1000u) {
+        uint32_t faults = motor_faults();
+        if ((!firewater_active() && now - last_log >= 1000u) || faults != last_faults) {
+            last_faults = faults;
             last_log = now;
             log_measurements();
         }

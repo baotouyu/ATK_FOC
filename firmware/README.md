@@ -2,6 +2,10 @@
 
 目标为 ATK-DMF407 V1.2 的 PM1 接口和 ATK-PD6010B V1.0。上电保持功率级关闭，采集电流、电压和板温，并通过 USART1 约每秒打印一行 `ATK_FOC` 诊断。HSI 经 PLL 产生 168 MHz 系统时钟，TIM1 和 TIM2 为 84 MHz，ADC 为 21 MHz。工程使用 Arm GCC、CMake 和 Ninja，从内部 Flash 的 `0x08000000` 启动。
 
+## FluxScope 串口调试
+
+打开 FluxScope，在本目录运行 `.\fluxscope.cmd`。它通过软件内置的 MCP 接口连接 COM4，载入中文通道及故障字典，并打开示波页。按 KEY0 或在软件终端输入 `jog 60` 并回车，可在第一张图看到 U/V/W 三相电流。已有记录也可直接回放。[命令、通道及实测结果](fluxscope/README.md)
+
 ## 编译
 
 应用入口是 [main.c](main.c)，它通过 [平台接口](platform/platform.h) 写日志和读取毫秒计数。[F407 实现](platform/stm32f407.c) 配置时钟外设、GPIO、USART1 和 SysTick。应用与控制算法通过平台接口访问硬件。CMake 编译 STM32F407IGT6 支持的驱动，链接器会移除未使用的函数。

@@ -2,12 +2,16 @@
 #define ATK_FOC_PLATFORM_H
 
 #include <stdint.h>
+#include <stdbool.h>
 
 /* 上电后在前台调用一次，初始化日志和毫秒时基。 */
 void platform_init(void);
 
 /* 发送以空字符结尾的文本。此接口允许阻塞，仅供前台使用。 */
 void platform_log_write(const char *text);
+
+/* 前台启动整帧 DMA。忙时丢弃新波形，命令回执等待在途帧结束。 */
+bool platform_wave_write(const char *data, unsigned length);
 
 /* 非阻塞串口接收。负值分别表示暂无数据和接收丢帧。 */
 enum { PLATFORM_RX_EMPTY = -1, PLATFORM_RX_LOST = -2 };

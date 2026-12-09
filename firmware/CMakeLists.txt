@@ -10,6 +10,7 @@ set(spl_root "${CMAKE_CURRENT_SOURCE_DIR}/Libraries")
 set(spl_driver "${spl_root}/STM32F4xx_StdPeriph_Driver")
 add_executable(atk_foc
     main.c
+    firewater.c
     control/if_control.c
     control/generated/AtkIfControl.c
     platform/stm32f407.c
@@ -18,7 +19,7 @@ add_executable(atk_foc
     "${spl_root}/CMSIS/startup_stm32f40_41xxx.s"
     "${spl_driver}/src/misc.c"
 )
-set_source_files_properties(platform/stm32f407_motor.c PROPERTIES COMPILE_OPTIONS "-O2")
+set_source_files_properties(platform/stm32f407_motor.c firewater.c PROPERTIES COMPILE_OPTIONS "-O2")
 file(GLOB observer_sources CONFIGURE_DEPENDS "control/observers/generated/*.c")
 target_sources(atk_foc PRIVATE control/observers/observer_bench.c control/observers/live_pll.c ${observer_sources})
 set_source_files_properties(control/observers/observer_bench.c control/observers/live_pll.c ${observer_sources} PROPERTIES COMPILE_OPTIONS "-O2")

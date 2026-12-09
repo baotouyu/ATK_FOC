@@ -1,11 +1,13 @@
 #include "platform.h"
 #include "stm32f4xx.h"
+#include <string.h>
 
 static volatile uint32_t milliseconds;
 enum { RX_SIZE = 128 };
 static volatile uint8_t rx_buffer[RX_SIZE];
 static volatile unsigned rx_head, rx_tail;
 static volatile uint8_t rx_lost;
+static char wave_tx[325];
 
 void SysTick_Handler(void)
 {
@@ -45,6 +47,11 @@ void platform_init(void)
     NVIC_EnableIRQ(USART1_IRQn);
     USART_ITConfig(USART1, USART_IT_RXNE, ENABLE);
     USART_Cmd(USART1, ENABLE);
+    RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_DMA2, ENABLE);
+    DMA2_Stream7->PAR = (uint32_t)&USART1->DR;
+    DMA2_Stream7->M0AR = (uint32_t)wave_tx;
+    DMA2_Stream7->CR = (4u << 25) | DMA_SxCR_MINC | DMA_SxCR_DIR_0;
+    USART1->CR3 |= USART_CR3_DMAT;
     SysTick_Config(SystemCoreClock / 1000u);
 }
 
@@ -78,12 +85,29 @@ int platform_read_char(void)
 
 void platform_log_write(const char *text)
 {
+    while (DMA2_Stream7->CR & DMA_SxCR_EN) {}
     while (*text != '\0') {
         while (USART_GetFlagStatus(USART1, USART_FLAG_TXE) == RESET) {
             /* 等待发送寄存器空闲。 */
         }
         USART_SendData(USART1, (uint8_t)*text++);
     }
+}
+
+bool platform_wave_write(const char *data, unsigned length)
+{
+    /* 轮询输出的末尾换行可能仍在 DR，待 TC 再切换到 DMA。 */
+    if ((DMA2_Stream7->CR & DMA_SxCR_EN) || !(USART1->SR & USART_SR_TC) ||
+        length == 0 || length > sizeof wave_tx) {
+        return false;
+    }
+    memcpy(wave_tx, data, length);
+    DMA2->HIFCR = DMA_HIFCR_CTCIF7 | DMA_HIFCR_CHTIF7 | DMA_HIFCR_CTEIF7 |
+                  DMA_HIFCR_CDMEIF7 | DMA_HIFCR_CFEIF7;
+    DMA2_Stream7->NDTR = length;
+    __DMB();
+    DMA2_Stream7->CR |= DMA_SxCR_EN;
+    return true;
 }
 
 uint32_t platform_millis(void)
