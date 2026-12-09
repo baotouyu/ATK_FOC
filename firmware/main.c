@@ -177,12 +177,53 @@ static bool parse_jog(const char *args, int32_t values[5])
     return *args == '\0' && values[0] != 0;
 }
 
+static void start_drive(bool from_key, bool timed)
+{
+    if (!motor_is_off()) { platform_log_write("ERR START busy\r\n"); return; }
+    bool ok = timed ? if_control_start_for(KEY_RPM_START, &key_limits, 60000u)
+                    : if_control_start(KEY_RPM_START, &key_limits);
+    key_target_rpm = ok ? KEY_RPM_START : 0;
+    if (ok) {
+        log_integer(from_key ? "OK KEY0 START target_rpm=" : "OK START target_rpm=", key_target_rpm);
+    } else {
+        log_integer(from_key ? "ERR KEY0 blockers=" : "ERR START blockers=", motor_start_blockers());
+    }
+    platform_log_write("\r\n");
+}
+
+static void step_speed(bool increase, bool from_key)
+{
+    if (key_target_rpm && !motor_is_off()) {
+        int32_t next = key_target_rpm;
+        if (increase) {
+            next += KEY_RPM_STEP;
+            if (next > KEY_RPM_MAX) { next = KEY_RPM_MAX; }
+        } else if (next > KEY_RPM_START) {
+            /* 回到严格小于当前给定的上一档，包括 2800 → 2760。 */
+            next = KEY_RPM_START + (next - KEY_RPM_START - 1) / KEY_RPM_STEP * KEY_RPM_STEP;
+        }
+        if (if_control_set_field_rpm((float)next)) {
+            key_target_rpm = next;
+            const char *label = from_key ? "OK KEY target_rpm=" :
+                                (increase ? "OK UP target_rpm=" : "OK DOWN target_rpm=");
+            log_integer(label, next);
+            platform_log_write("\r\n");
+            return;
+        }
+    }
+    if (!from_key) { platform_log_write("ERR SPEED inactive\r\n"); }
+}
+
 static void handle_command(const char *line)
 {
     if (strcmp(line, "STOP") == 0) {
         motor_disable();
         key_target_rpm = 0;
         platform_log_write("OK STOP\r\n");
+    } else if (strcmp(line, "START") == 0 || strcmp(line, "START TEST") == 0) {
+        start_drive(false, strcmp(line, "START TEST") == 0);
+    } else if (strcmp(line, "UP") == 0 || strcmp(line, "DOWN") == 0) {
+        step_speed(strcmp(line, "UP") == 0, false);
     } else if (strcmp(line, "STATUS") == 0) {
         platform_log_write("OK STATUS\r\n");
         log_timing();
@@ -249,32 +290,11 @@ static void poll_keys(void)
             key_target_rpm = 0;
             platform_log_write("OK KEY0 STOP\r\n");
         } else if (raw == 1u) {
-            if (if_control_start(KEY_RPM_START, &key_limits)) {
-                key_target_rpm = KEY_RPM_START;
-                log_integer("OK KEY0 START target_rpm=", key_target_rpm);
-            } else {
-                key_target_rpm = 0;
-                log_integer("ERR KEY0 blockers=", (int32_t)motor_start_blockers());
-            }
-            platform_log_write("\r\n");
+            start_drive(true, false);
         }
         return;
     }
-    if (!key_target_rpm || motor_is_off() || (raw != 2u && raw != 4u)) { return; }
-    int32_t next = key_target_rpm;
-    if (pressed & 2u) {
-        next += KEY_RPM_STEP;
-        if (next > KEY_RPM_MAX) { next = KEY_RPM_MAX; }
-    } else if ((pressed & 4u) && next > KEY_RPM_START) {
-        /* 回到严格小于当前给定的上一档，包括 2800 → 2760。 */
-        int32_t lower_step = (next - KEY_RPM_START - 1) / KEY_RPM_STEP;
-        next = KEY_RPM_START + lower_step * KEY_RPM_STEP;
-    }
-    if (if_control_set_field_rpm((float)next)) {
-        key_target_rpm = next;
-        log_integer("OK KEY target_rpm=", next);
-        platform_log_write("\r\n");
-    }
+    if (raw == 2u || raw == 4u) { step_speed(raw == 2u, true); }
 }
 
 static void poll_commands(void)

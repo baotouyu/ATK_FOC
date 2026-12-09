@@ -5,7 +5,7 @@
  *
  * Model version                  : 1.21
  * Simulink Coder version         : 25.2 (R2025b) 28-Jul-2025
- * C/C++ source code generated on : Wed Dec  9 00:09:18 2026
+ * C/C++ source code generated on : Wed Dec  9 18:41:04 2026
  *
  * Target selection: ert.tlc
  * Embedded hardware selection: ARM Compatible->ARM Cortex-M
@@ -63,7 +63,7 @@ void AtkIfControl_step(void)
       stage = 4;
     }
   } else {
-    AtkIfControl_DW.current = fminf(5.5F, AtkIfControl_DW.current +
+    AtkIfControl_DW.current = fminf(4.5F, AtkIfControl_DW.current +
       0.00399999972F);
     if (AtkIfControl_DW.elapsed < 0.15F) {
       AtkIfControl_DW.elapsed += 5.0E-5F;

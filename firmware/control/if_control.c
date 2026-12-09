@@ -1,6 +1,7 @@
 #include "if_control.h"
 #include "generated/AtkIfControl.h"
 #include <math.h>
+#include <stddef.h>
 
 /* 前台更新，ADC 中断读取；F407 对齐的 32 位访问为单次传送。 */
 static volatile float target_rpm;
@@ -58,7 +59,8 @@ static bool if_control_step(const MotorSample *sample, bool slow_tick, float dut
     return true; /* 后端统一检查三相占空比、采样窗口及提交时限。 */
 }
 
-static bool start(float field_rpm, const MotorLimits *limits, uint32_t duration_ms, bool measuring)
+static bool start(float field_rpm, const MotorLimits *limits, uint32_t duration_ms, bool measuring,
+                  MotorCommit observe)
 {
     if (!motor_is_off() || !isfinite(field_rpm)) { return false; }
     AtkIfControl_initialize();
@@ -66,7 +68,7 @@ static bool start(float field_rpm, const MotorLimits *limits, uint32_t duration_
     unsigned previous = trace_count;
     trace_count = 0;
     bool accepted = duration_ms
-        ? motor_run_traced_for(if_control_step, limits, duration_ms, measuring, capture)
+        ? motor_run_traced_for(if_control_step, limits, duration_ms, measuring, observe)
         : motor_enable(if_control_step, limits);
     if (accepted) { trace_rpm = field_rpm; }
     else { trace_count = previous; }
@@ -75,7 +77,12 @@ static bool start(float field_rpm, const MotorLimits *limits, uint32_t duration_
 
 bool if_control_start(float field_rpm, const MotorLimits *limits)
 {
-    return start(field_rpm, limits, 0u, false);
+    return start(field_rpm, limits, 0u, false, NULL);
+}
+
+bool if_control_start_for(float field_rpm, const MotorLimits *limits, uint32_t duration_ms)
+{
+    return duration_ms && start(field_rpm, limits, duration_ms, false, NULL);
 }
 
 bool if_control_set_field_rpm(float field_rpm)
@@ -87,10 +94,10 @@ bool if_control_set_field_rpm(float field_rpm)
 
 bool if_control_jog(float field_rpm, const MotorLimits *limits, uint32_t duration_ms)
 {
-    return duration_ms && field_rpm != 0.0f && start(field_rpm, limits, duration_ms, false);
+    return duration_ms && field_rpm != 0.0f && start(field_rpm, limits, duration_ms, false, capture);
 }
 
 bool if_control_measure(float field_rpm, const MotorLimits *limits, uint32_t duration_ms)
 {
-    return duration_ms && field_rpm != 0.0f && start(field_rpm, limits, duration_ms, true);
+    return duration_ms && field_rpm != 0.0f && start(field_rpm, limits, duration_ms, true, capture);
 }

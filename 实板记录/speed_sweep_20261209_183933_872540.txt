@@ -1,0 +1,18 @@
+2026-12-09T18:39:33.873 > STATUS
+2026-12-09T18:39:33.877 OK STATUS
+2026-12-09T18:39:33.883 TIMING gates_inhibited=0 commits=0 first=0 shifted_frames=0 max_shift_ticks=0
+2026-12-09T18:39:33.891 ATK_FOC drive=OFF bus_mV=22946 currents_valid=1 iu_mA=-30 iv_mA=-31 iw_mA=-38 board_cC=1961 faults=0
+2026-12-09T18:39:33.891 > START TEST
+2026-12-09T18:39:33.895 OK START target_rpm=60
+2026-12-09T18:39:33.907 ATK_FOC drive=RUNNING bus_mV=23289 currents_valid=1 iu_mA=-103 iv_mA=-118 iw_mA=-112 board_cC=2011 faults=0 key_target_rpm=60
+2026-12-09T18:39:34.407 > STATUS
+2026-12-09T18:39:34.410 OK STATUS
+2026-12-09T18:39:34.427 TIMING gates_inhibited=0 commits=1385 min_ccr_ticks=641 min_seq=162399 min_adc_to_call=372 min_adc_to_control=794 min_adc_to_ccr=896 min_adc_to_valley_irq=1564 first=0 shifted_frames=0 max_shift_ticks=0
+2026-12-09T18:39:34.445 ATK_FOC drive=OFF bus_mV=23027 currents_valid=1 iu_mA=-36 iv_mA=-38 iw_mA=-24 board_cC=1967 faults=16 trip_seq=163776 trip_iu_mA=6000 trip_iv_mA=-3181 trip_iw_mA=-2697 trip_limit_mA=6000 trip_mask=7 trip_bus_mV=22644
+2026-12-09T18:39:34.445 > STOP
+2026-12-09T18:39:34.450 OK STOP
+2026-12-09T18:39:34.467 ATK_FOC drive=OFF bus_mV=22826 currents_valid=1 iu_mA=57 iv_mA=55 iw_mA=35 board_cC=1949 faults=16 trip_seq=163776 trip_iu_mA=6000 trip_iv_mA=-3181 trip_iw_mA=-2697 trip_limit_mA=6000 trip_mask=7 trip_bus_mV=22644
+2026-12-09T18:39:34.467 > STATUS
+2026-12-09T18:39:34.470 OK STATUS
+2026-12-09T18:39:34.487 TIMING gates_inhibited=0 commits=1385 min_ccr_ticks=641 min_seq=162399 min_adc_to_call=372 min_adc_to_control=794 min_adc_to_ccr=896 min_adc_to_valley_irq=1564 first=0 shifted_frames=0 max_shift_ticks=0
+2026-12-09T18:39:34.505 ATK_FOC drive=OFF bus_mV=22906 currents_valid=1 iu_mA=50 iv_mA=48 iw_mA=49 board_cC=1955 faults=16 trip_seq=163776 trip_iu_mA=6000 trip_iv_mA=-3181 trip_iw_mA=-2697 trip_limit_mA=6000 trip_mask=7 trip_bus_mV=22644
