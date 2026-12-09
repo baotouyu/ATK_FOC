@@ -1,8 +1,22 @@
 # ATK_FOC
 
-ATK-BL57H95D20E 三相电机的 FOC 闭环仿真。控制器读取相电流、机械转速和电角度，经速度 PI、Clarke/Park 变换、dq 电流 PI 和 SVPWM 输出三相占空比。平均值逆变器驱动表贴式 PMSM 模型，电机状态经反馈回到控制器。
+本项目包含 ATK-BL57H95D20E 的 Simulink 台架和 STM32F407IGT6 实板驱动。实板只接 U/V/W 三相线。按键运行从 I-F 定位起步，电流环以 20 kHz 运行，观测器以 4 kHz 估算转子状态。满足接管条件后，估算角和速度参与电流矢量角控制。
 
-## 运行
+## 在实板上使用
+
+在 `firmware` 目录执行以下命令可切换为滑模方案。烧录前先在串口执行 `STOP`、`STATUS`，确认功率级为 OFF。
+
+```powershell
+.\build.cmd SMO
+.\flash.ps1 -Observer SMO
+.\fluxscope.cmd
+```
+
+还有 `EMF_PLL`（默认）、`FLUX`、`EKF`、`HFI` 四个选项。KEY0 启停，KEY1 加速，KEY2 减速，给定范围为正向 60–2800 rpm。串口 `OBS CONFIG` 显示板上版本，`OBS LIVE` 的 `source` 显示当时参与控制的角度来源。停机后保留最近一帧诊断。[固件说明](firmware/README.md) · [FluxScope 通道和命令](firmware/fluxscope/README.md)
+
+反电势 PLL、滑模、磁链和 EKF 均已在空载正向从 600 rpm 接管并升到 2800 rpm 给定，再降到 420 rpm 退回 I-F。HFI 已在凸极模型中完成低速接管，实机在 60、120 rpm 使用 I-F，600 rpm 以上使用反电势 PLL。实板速度列记录观测器估值。五个独立分册分别给出模型、在线算法、参数、串口原文和适用边界。[观测器验证总表及分册](文档/观测器/README.md)
+
+## 运行 Simulink 模型
 
 STM32F407IGT6 的固件源码、标准库和脚本在 [firmware](firmware/README.md)，入口是 [main.c](firmware/main.c)。
 
@@ -45,4 +59,4 @@ baseline = sim(Simulink.SimulationInput(m).setVariable('IFMode',false));
 
 原始资料见 [ATK-BL57H95D20E 参数表](电机资料/ATK-BL57H95D20E.heic)。采用 24 V 母线、4 个磁极（2 对极）和 210 g·cm² 的转子惯量（2.1×10⁻⁵ kg·m²）。按星形、等效正弦 PMSM 将线间电阻 0.4 Ω、线间电感 0.8 mH 分别折算为每相 0.2 Ω 和 0.4 mH，取 Ld = Lq。
 
-将资料中的转矩常数 0.063 N·m/A 按 q 轴峰值电流解释，得到磁链 0.021 Wb。该电流口径和接法待实测确认。黏性摩擦系数设为 2×10⁻⁵ N·m·s/rad，q 轴指令限幅为 ±6 A。速度环和电流环使用仿真整定的增益。理想反馈模式使用电机模型的角度和速度。I-F 模式由控制器积分产生角度，两种模式均使用平均值逆变器。实际 Hall 换相、功率管开关纹波和上板接口留待硬件阶段验证。
+将资料中的转矩常数 0.063 N·m/A 按 q 轴峰值电流解释，得到磁链 0.021 Wb。该电流口径和接法待实测确认。此 Simulink 台架的黏性摩擦系数为 2×10⁻⁵ N·m·s/rad，理想反馈模式使用模型的电角度和轴速，q 轴限幅 ±6 A。I-F 模式积分生成磁场角。两种模式都使用平均值逆变器。实板的 PWM 同步采样、功率级保护和按键启动路径见固件说明。

@@ -226,6 +226,10 @@ static void step_speed(bool increase, bool from_key)
 
 static void handle_observer(const char *args)
 {
+    if (strcmp(args,"CONFIG")==0) {
+        platform_log_write("OBS CONFIG observer=" ATK_OBSERVER_NAME "\r\n");
+        return;
+    }
     if (strcmp(args,"LIVE")==0) {
         ObserverLive data=observer_live_status();
         log_integer("OBS LIVE hz=",4000);
@@ -237,6 +241,25 @@ static void handle_observer(const char *args)
         log_integer(" mode=",data.mode);
         log_integer(" handoffs=",data.handoffs);
         log_integer(" load_mrad=",(int32_t)(1000*data.load_angle));
+        platform_log_write(" observer=" ATK_OBSERVER_NAME " source=");
+        if (data.mode==2) {
+#if ATK_OBSERVER_ID == 5
+            platform_log_write("EMF_PLL");
+#else
+            platform_log_write(ATK_OBSERVER_NAME);
+#endif
+        } else if (data.mode==4) { platform_log_write("HFI"); }
+        else if (data.mode==1) { platform_log_write("IF"); }
+        else if (data.mode==3) { platform_log_write("INVALID"); }
+        else { platform_log_write("CAPTURE"); }
+#if ATK_OBSERVER_ID == 5
+        log_integer(" hfi_windows=",data.hfi_windows);
+        log_integer(" contrast_permille=",(int32_t)(1000*data.hfi_contrast));
+        log_integer(" axis_mrad=",(int32_t)(1000*data.hfi_axis));
+        log_integer(" trace_invH=",(int32_t)data.hfi_trace);
+        log_integer(" asym_permille=",(int32_t)(1000*data.hfi_asymmetry));
+        log_integer(" hfi_handoffs=",data.hfi_handoffs);
+#endif
         platform_log_write("\r\n");
         return;
     }

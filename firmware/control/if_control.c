@@ -1,6 +1,7 @@
 #include "if_control.h"
 #include "generated/AtkIfControl.h"
 #include "observers/key_pll.h"
+#include "observers/selected.h"
 #include <math.h>
 #include <stddef.h>
 
@@ -74,7 +75,10 @@ static bool key_step(const MotorSample *sample, bool slow_tick, float duty[3])
         AtkIfControl_DW.angleResidual = 0;
     }
     bool ok = if_control_step(sample, slow_tick, duty);
-    if (feedback > 0) { AtkIfControl_Y.Startup_Trace[2] = 5; }
+    if (feedback > 0) { AtkIfControl_Y.Startup_Trace[2] = feedback == 2 ? 6 : 5; }
+#if ATK_OBSERVER_ID == 5
+    if (ok) { hfi_inject(sample->sequence,AtkIfControl_Y.Startup_Trace[0],sample->bus_v,duty); }
+#endif
     return ok;
 }
 

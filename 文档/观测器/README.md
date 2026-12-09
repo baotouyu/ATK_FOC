@@ -1,16 +1,47 @@
-# 无感观测器试验
+# 三相线无感 FOC 观测器
 
-只接三相线的 ±600 rpm 稳定段已完成实板测试，包含带电采样与关断滑行反电势。[600 rpm 测量记录](600rpm三相线实测.md)
+ATK-BL57H95D20E 只接 U/V/W 三根相线。表中实板数值取正向空载 2800 rpm 给定档的一次串口快照。角度 RMS 在仿真中以独立转子真值计算。各份串口记录首行给出 HEX 的 SHA-256。
 
-当前固件用 I-F 启动，观测器从停机时保存的采样估算转子状态。反电势、滑模、磁链和 EKF 共用一组 αβ 输入。高频注入单独使用锁轴脉冲电流斜率。角度均为电角度。算法参数、结果、误差和各自的复现命令见分册。
+| CMake 选择及分册 | 中高速角度来源 | 2800 档估速 rpm | 模型中速角度 RMS | 写后最小余量（84 MHz tick） | 串口原文 |
+|---|---|---:|---:|---:|---|
+| [EMF_PLL](EMF_PLL.md) | EMF_PLL | 2802.1 | 1.85° | 403 | [记录](../../实板记录/观测器切换/EMF_PLL.txt) |
+| [SMO](SMO.md) | SMO | 2800.4 | 1.86° | 405 | [记录](../../实板记录/观测器切换/SMO.txt) |
+| [FLUX](Flux.md) | FLUX | 2831.8 | 0.19° | 399 | [记录](../../实板记录/观测器切换/FLUX.txt) |
+| [EKF](EKF.md) | EKF | 2799.3 | 1.46° | 407 | [记录](../../实板记录/观测器切换/EKF.txt) |
+| [HFI](HFI.md) | EMF_PLL | 2800.0 | 1.85° | 387 | [记录](../../实板记录/观测器切换/HFI.txt) |
 
-| 编号 | 详解 | 在板上验证的内容 |
-|---|---|---|
-| 1 | [反电势与锁相环](EMF_PLL.md) | 正反向已知信号、实际电流与 PWM 回放 |
-| 2 | [滑模反电势](SMO.md) | 正反向已知信号、实际电流与 PWM 回放 |
-| 3 | [非线性磁链](Flux.md) | 正反向已知信号、实际电流与 PWM 回放 |
-| 4 | [电流模型 EKF](EKF.md) | 正反向已知信号、实际电流与 PWM 回放 |
-| 5 | [高频注入磁轴解调](HFI.md) | 已知磁轴信号与各向同性拒识 |
+HFI 在凸极模型 60 rpm 时接管，角误差 RMS 为 0.82°。本电机在 60 和 120 rpm 的实板试验中，低速接管次数均为零。`observer=HFI source=IF` 表示 I-F 牵引，`source=EMF_PLL` 表示中高速反电势接管，`source=HFI` 表示注入磁轴参与驱动。[仿真与回放输出](../../仿真结果/观测器/在线闭环.txt)
+
+## 从模型到在线固件
+
+原始 MATLAB 算法以 50 µs 为周期，用于比较模型真值和停机回放。在线实验直接运行 Cortex-M4 编译产物。20 kHz 快环在 PWM 提交后保存电流、母线和上一区间的实际 CCR 相间差。PendSV 每五个区间算一次，4 kHz 双缓冲向快环发布反馈。各方案共享原电流 PI、SVPWM、斜坡与故障关断。EKF 的在线状态和离线状态不同，HFI 另有低速注入及磁轴资格判断。[算法目录](../../firmware/control/observers) · [控制器接入点](../../firmware/control/if_control.c)
+
+中高速接管需要连续 80 ms 满足幅值、相位、速度与指令角的一致性条件。接管后速度误差改变有界负载角，电流矢量跟随估算转子角加负载角，d/q 电流显示在这个矢量坐标系中。接管时反馈年龄超过 10 个 ADC 周期会关断，连续 10 ms 估速可信度不足亦会关断。HFI 使用独立的低速窗口、失锁退出与升速交接条件。停机后保留最近一次运行诊断。[公共接管代码](../../firmware/control/observers/key_pll.c)
+
+## 复现实验
+
+从 `firmware` 目录选择同一方案编译、仿真和烧录。仿真 Python 环境需安装 `unicorn` 和 `pyelftools`。实板脚本经已启动的 FluxScope 操作串口，默认 COM4、1 Mbaud、FireWater。每条 UP/DOWN 对应一次 KEY1/KEY2。START TEST 带板端 60 s 超时，脚本在退出时发送 STOP 并复核 OFF。
+
+~~~powershell
+.\build.cmd EKF
+python control/observers/test_key_pll.py --elf build/EKF/atk_foc.elf
+python control/observers/test_key_pll.py --elf build/EKF/atk_foc.elf --replay ../实板记录/observer_mid_+600_drive.csv --direction 1
+python control/observers/test_key_pll.py --elf build/EKF/atk_foc.elf --replay ../实板记录/observer_mid_-600_drive.csv --direction -1
+.\flash.ps1 -Observer EKF
+python fluxscope/test_observer.py EKF --port COM4
+~~~
+
+闭环仿真从固件的实际占空比推进 23 V 平均逆变器及 PMSM，取 2 对极、0.2 Ω、0.4 mH、0.021 Wb、惯量 2.1×10⁻⁵ kg·m²、黏性阻尼 0.0002 N·m·s/rad，0.85 s 后增加 0.01 N·m 负载。检查 600/720 rpm 接管、过期反馈拒绝、降至 420 rpm 退出及三相峰值小于 6 A。HFI 另执行 `python control/observers/test_key_pll.py --elf build/HFI/atk_foc.elf --salient`，设 Lq=0.6 mH 并检查 60 rpm 稳态低速接管。±600 rpm 实板回放取 4096 帧的末 100 ms 做均值及总体标准差。反向数据来自点动采样；在线按键已测试的范围为正向空载。[闭环仿真](../../firmware/control/observers/test_key_pll.py) · [实板测试脚本](../../firmware/fluxscope/test_observer.py)
+
+## 调试时发现的提交时限问题
+
+SMO 首轮 600 rpm 档接管后锁存 `faults=32`。首帧序号 80962，触发位置为 `apply_duty()` 的 `TIMING_CCR_DEADLINE` 分支。ADC 入口 `CSR=0x0C0C0C`、`CNT=1437`，三个注入组均已完成。控制回调已经返回，`stage=2 ready=0`。TIM1 向下计数，`CNT=157 UIF=0 MOE=1 gate=1`，低于写前要求的 168 tick。ADC 入口至调用、控制返回、锁存分别用 370、1204、1306 tick。当时观测器 `late=0`。首帧定位到写前超期，入口延迟的具体中断来源仍未知。[故障原文](../../实板记录/观测器切换/SMO_首次时限故障.txt)
+
+工程将已归一化电角度的三角计算缩到 ±π/4 区间，特殊输入保留 libm 处理。读取状态时允许 ADC 抢占，复制跨帧时重读。复测五种固件升到 2800 给定并回到 420，均为 `first=0 late=0 faults=0`。最小写后余量 387–407 tick（4.61–4.85 µs）。原写前 168 tick 门限、21–25 V、6 A、45 °C、采样窗和 BKIN 保护继续启用。[控制数学](../../firmware/control/if_math.h) · [保护与首帧记录](../../firmware/platform/stm32f407_motor.c)
+
+## 早期模型与停机回放记录
+
+下文记录在线接管开发前的模型、停机自测和回放固件。当前可下载版本和试验结果见上表。
 
 ## 仿真与实现
 

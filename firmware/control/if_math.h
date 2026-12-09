@@ -59,4 +59,24 @@ static inline float if_ldexpf(float value, int exponent)
 #define frexpf(x, e) if_frexpf((x), (e))
 #define ldexpf(x, e) if_ldexpf((x), (e))
 
+/* 已归一化的电角度缩至 ±π/4。两个三角函数共用象限和多项式，
+ * 避免实时路径内 libm 的两次通用归约，特殊输入仍使用 libm。 */
+static inline float if_trig(float x, unsigned cosine)
+{
+    if (!(x>=0.f && x<=6.283186f)) { return cosine ? cosf(x) : sinf(x); }
+    unsigned n=(unsigned)(x*.63661977237f+.5f);
+    float r=(x-n*1.5703125f)-n*.00048382679489662f;
+    float z=r*r;
+    unsigned quadrant=(n+cosine)&3u;
+    float value;
+    if (quadrant&1u) {
+        value=1.f+z*(-.5f+z*(.0416666418f+z*(-.0013888378f+z*.0000247609f)));
+    } else {
+        value=r+r*z*(-.16666667f+z*(.008333333f+z*(-.0001984127f+z*.00000275573f)));
+    }
+    return quadrant>=2u ? -value : value;
+}
+#define cosf(x) if_trig((x),1)
+#define sinf(x) if_trig((x),0)
+
 #endif

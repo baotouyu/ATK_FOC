@@ -1,0 +1,161 @@
+HEX SHA-256 fe76b7796edfd622bf335666819b546838b53fe70650beac8f2dec779b5d7d46
+OK STOP
+OK STATUS
+TIMING gates_inhibited=0 commits=0 first=0 shifted_frames=0 max_shift_ticks=0
+ATK_FOC drive=OFF bus_mV=23007 currents_valid=1 iu_mA=0 iv_mA=0 iw_mA=0 board_cC=2257 faults=0
+OBS CONFIG observer=HFI
+OK START target_rpm=60
+OBS LIVE hz=4000 updates=2449 late=0 max_latency_ticks=4242 rpm_milli=-164352 angle_urad=-2605157 mode=1 handoffs=0 load_mrad=0 observer=HFI source=IF hfi_windows=95 contrast_permille=52 axis_mrad=-399 trace_invH=4842 asym_permille=40 hfi_handoffs=0
+ATK_FOC drive=RUNNING bus_mV=23369 currents_valid=1 iu_mA=3518 iv_mA=-4276 iw_mA=-120 board_cC=2356 faults=0 key_target_rpm=60
+OK STATUS
+TIMING gates_inhibited=0 commits=12429 min_ccr_ticks=425 min_seq=51763 min_adc_to_call=376 min_adc_to_control=1020 min_adc_to_ccr=1114 min_adc_to_valley_irq=1566 first=0 shifted_frames=0 max_shift_ticks=0
+ATK_FOC drive=RUNNING bus_mV=23430 currents_valid=1 iu_mA=3787 iv_mA=-4229 iw_mA=-516 board_cC=2344 faults=0 key_target_rpm=60
+OBS LIVE hz=4000 updates=4935 late=0 max_latency_ticks=4242 rpm_milli=-45143 angle_urad=-351335 mode=1 handoffs=0 load_mrad=0 observer=HFI source=IF hfi_windows=192 contrast_permille=144 axis_mrad=1001 trace_invH=5017 asym_permille=10 hfi_handoffs=0
+OK STATUS
+TIMING gates_inhibited=0 commits=25118 min_ccr_ticks=423 min_seq=66223 min_adc_to_call=376 min_adc_to_control=1020 min_adc_to_ccr=1114 min_adc_to_valley_irq=1564 first=0 shifted_frames=0 max_shift_ticks=0
+ATK_FOC drive=RUNNING bus_mV=23490 currents_valid=1 iu_mA=1235 iv_mA=2579 iw_mA=-4572 board_cC=2344 faults=0 key_target_rpm=60
+OBS LIVE hz=4000 updates=7477 late=0 max_latency_ticks=4242 rpm_milli=18703 angle_urad=762364 mode=1 handoffs=0 load_mrad=0 observer=HFI source=IF hfi_windows=292 contrast_permille=251 axis_mrad=-601 trace_invH=4248 asym_permille=29 hfi_handoffs=0
+OK STATUS
+TIMING gates_inhibited=0 commits=39849 min_ccr_ticks=423 min_seq=66223 min_adc_to_call=376 min_adc_to_control=1020 min_adc_to_ccr=1114 min_adc_to_valley_irq=1564 first=0 shifted_frames=0 max_shift_ticks=0
+ATK_FOC drive=RUNNING bus_mV=23410 currents_valid=1 iu_mA=-2418 iv_mA=-2362 iw_mA=3929 board_cC=2356 faults=0 key_target_rpm=60
+OBS LIVE hz=4000 updates=10050 late=0 max_latency_ticks=4242 rpm_milli=127517 angle_urad=-2989977 mode=1 handoffs=0 load_mrad=0 observer=HFI source=IF hfi_windows=392 contrast_permille=179 axis_mrad=1017 trace_invH=4881 asym_permille=26 hfi_handoffs=0
+OK STATUS
+TIMING gates_inhibited=0 commits=52499 min_ccr_ticks=423 min_seq=66223 min_adc_to_call=376 min_adc_to_control=1020 min_adc_to_ccr=1114 min_adc_to_valley_irq=1564 first=0 shifted_frames=0 max_shift_ticks=0
+ATK_FOC drive=RUNNING bus_mV=23450 currents_valid=1 iu_mA=3948 iv_mA=-3927 iw_mA=-852 board_cC=2356 faults=0 key_target_rpm=60
+OK UP target_rpm=120
+OBS LIVE hz=4000 updates=12688 late=0 max_latency_ticks=4256 rpm_milli=127082 angle_urad=-1284815 mode=1 handoffs=0 load_mrad=0 observer=HFI source=IF hfi_windows=495 contrast_permille=133 axis_mrad=67 trace_invH=4969 asym_permille=3 hfi_handoffs=0
+OK STATUS
+TIMING gates_inhibited=0 commits=66000 min_ccr_ticks=423 min_seq=66223 min_adc_to_call=376 min_adc_to_control=1020 min_adc_to_ccr=1114 min_adc_to_valley_irq=1564 first=0 shifted_frames=0 max_shift_ticks=0
+ATK_FOC drive=RUNNING bus_mV=23369 currents_valid=1 iu_mA=-4284 iv_mA=444 iw_mA=2975 board_cC=2365 faults=0 key_target_rpm=120
+OBS LIVE hz=4000 updates=15653 late=0 max_latency_ticks=4280 rpm_milli=-150884 angle_urad=-1792940 mode=1 handoffs=0 load_mrad=0 observer=HFI source=IF hfi_windows=611 contrast_permille=116 axis_mrad=21 trace_invH=5101 asym_permille=32 hfi_handoffs=0
+OK STATUS
+TIMING gates_inhibited=0 commits=78469 min_ccr_ticks=423 min_seq=66223 min_adc_to_call=376 min_adc_to_control=1020 min_adc_to_ccr=1114 min_adc_to_valley_irq=1564 first=0 shifted_frames=0 max_shift_ticks=0
+ATK_FOC drive=RUNNING bus_mV=23349 currents_valid=1 iu_mA=3800 iv_mA=-1281 iw_mA=-3377 board_cC=2350 faults=0 key_target_rpm=120
+OBS LIVE hz=4000 updates=18235 late=0 max_latency_ticks=4280 rpm_milli=321294 angle_urad=2890070 mode=1 handoffs=0 load_mrad=0 observer=HFI source=IF hfi_windows=712 contrast_permille=129 axis_mrad=230 trace_invH=4683 asym_permille=67 hfi_handoffs=0
+OK STATUS
+TIMING gates_inhibited=0 commits=91359 min_ccr_ticks=423 min_seq=66223 min_adc_to_call=376 min_adc_to_control=1020 min_adc_to_ccr=1114 min_adc_to_valley_irq=1564 first=0 shifted_frames=0 max_shift_ticks=0
+ATK_FOC drive=RUNNING bus_mV=23430 currents_valid=1 iu_mA=-3116 iv_mA=-1771 iw_mA=4036 board_cC=2359 faults=0 key_target_rpm=120
+OBS LIVE hz=4000 updates=20721 late=0 max_latency_ticks=4280 rpm_milli=302327 angle_urad=-538898 mode=1 handoffs=0 load_mrad=0 observer=HFI source=IF hfi_windows=809 contrast_permille=157 axis_mrad=122 trace_invH=4825 asym_permille=6 hfi_handoffs=0
+OK STATUS
+TIMING gates_inhibited=0 commits=106099 min_ccr_ticks=423 min_seq=66223 min_adc_to_call=376 min_adc_to_control=1020 min_adc_to_ccr=1114 min_adc_to_valley_irq=1564 first=0 shifted_frames=0 max_shift_ticks=0
+ATK_FOC drive=RUNNING bus_mV=23410 currents_valid=1 iu_mA=-4459 iv_mA=54 iw_mA=3593 board_cC=2359 faults=0 key_target_rpm=120
+OK UP target_rpm=180
+OK UP target_rpm=240
+OK UP target_rpm=300
+OK UP target_rpm=360
+OK UP target_rpm=420
+OK UP target_rpm=480
+OK UP target_rpm=540
+OK UP target_rpm=600
+OBS LIVE hz=4000 updates=24923 late=0 max_latency_ticks=4280 rpm_milli=608591 angle_urad=-219101 mode=2 handoffs=1 load_mrad=397 observer=HFI source=EMF_PLL hfi_windows=848 contrast_permille=150 axis_mrad=147 trace_invH=4901 asym_permille=21 hfi_handoffs=0
+OK STATUS
+TIMING gates_inhibited=0 commits=127369 min_ccr_ticks=419 min_seq=168871 min_adc_to_call=378 min_adc_to_control=1024 min_adc_to_ccr=1122 min_adc_to_valley_irq=1568 first=0 shifted_frames=0 max_shift_ticks=0
+ATK_FOC drive=RUNNING bus_mV=23430 currents_valid=1 iu_mA=2061 iv_mA=-4746 iw_mA=1807 board_cC=2353 faults=0 key_target_rpm=600
+OK UP target_rpm=660
+OK UP target_rpm=720
+OBS LIVE hz=4000 updates=28483 late=0 max_latency_ticks=4280 rpm_milli=725641 angle_urad=-2279311 mode=2 handoffs=1 load_mrad=338 observer=HFI source=EMF_PLL hfi_windows=848 contrast_permille=150 axis_mrad=147 trace_invH=4901 asym_permille=21 hfi_handoffs=0
+ATK_FOC drive=RUNNING bus_mV=23329 currents_valid=1 iu_mA=-81 iv_mA=-4337 iw_mA=3532 board_cC=2347 faults=0 key_target_rpm=720
+OK STATUS
+TIMING gates_inhibited=0 commits=142589 min_ccr_ticks=419 min_seq=168871 min_adc_to_call=378 min_adc_to_control=1024 min_adc_to_ccr=1122 min_adc_to_valley_irq=1568 first=0 shifted_frames=0 max_shift_ticks=0
+ATK_FOC drive=RUNNING bus_mV=23390 currents_valid=1 iu_mA=4015 iv_mA=-3705 iw_mA=-1201 board_cC=2362 faults=0 key_target_rpm=720
+OK UP target_rpm=780
+OK UP target_rpm=840
+OK UP target_rpm=900
+OK UP target_rpm=960
+OK UP target_rpm=1020
+OK UP target_rpm=1080
+OK UP target_rpm=1140
+OK UP target_rpm=1200
+OBS LIVE hz=4000 updates=32190 late=0 max_latency_ticks=4280 rpm_milli=1209820 angle_urad=-3008461 mode=2 handoffs=1 load_mrad=221 observer=HFI source=EMF_PLL hfi_windows=848 contrast_permille=150 axis_mrad=147 trace_invH=4901 asym_permille=21 hfi_handoffs=0
+OK STATUS
+TIMING gates_inhibited=0 commits=163199 min_ccr_ticks=419 min_seq=168871 min_adc_to_call=378 min_adc_to_control=1024 min_adc_to_ccr=1122 min_adc_to_valley_irq=1568 first=0 shifted_frames=0 max_shift_ticks=0
+ATK_FOC drive=RUNNING bus_mV=23349 currents_valid=1 iu_mA=1960 iv_mA=1948 iw_mA=-4814 board_cC=2377 faults=0 key_target_rpm=1200
+OK UP target_rpm=1260
+OK UP target_rpm=1320
+OK UP target_rpm=1380
+OK UP target_rpm=1440
+OK UP target_rpm=1500
+OK UP target_rpm=1560
+OK UP target_rpm=1620
+OK UP target_rpm=1680
+OK UP target_rpm=1740
+OK UP target_rpm=1800
+OBS LIVE hz=4000 updates=37477 late=0 max_latency_ticks=4280 rpm_milli=1808046 angle_urad=-3022995 mode=2 handoffs=1 load_mrad=129 observer=HFI source=EMF_PLL hfi_windows=848 contrast_permille=150 axis_mrad=147 trace_invH=4901 asym_permille=21 hfi_handoffs=0
+OK STATUS
+TIMING gates_inhibited=0 commits=189639 min_ccr_ticks=419 min_seq=168871 min_adc_to_call=378 min_adc_to_control=1024 min_adc_to_ccr=1122 min_adc_to_valley_irq=1568 first=0 shifted_frames=0 max_shift_ticks=0
+ATK_FOC drive=RUNNING bus_mV=23450 currents_valid=1 iu_mA=-4768 iv_mA=2949 iw_mA=940 board_cC=2374 faults=0 key_target_rpm=1800
+OK UP target_rpm=1860
+OK UP target_rpm=1920
+OK UP target_rpm=1980
+OK UP target_rpm=2040
+OK UP target_rpm=2100
+OK UP target_rpm=2160
+OK UP target_rpm=2220
+OK UP target_rpm=2280
+OK UP target_rpm=2340
+OBS LIVE hz=4000 updates=42741 late=0 max_latency_ticks=4280 rpm_milli=2344389 angle_urad=1816574 mode=2 handoffs=1 load_mrad=72 observer=HFI source=EMF_PLL hfi_windows=848 contrast_permille=150 axis_mrad=147 trace_invH=4901 asym_permille=21 hfi_handoffs=0
+ATK_FOC drive=RUNNING bus_mV=23228 currents_valid=1 iu_mA=-4634 iv_mA=1317 iw_mA=2518 board_cC=2380 faults=0 key_target_rpm=2340
+OK STATUS
+TIMING gates_inhibited=0 commits=213869 min_ccr_ticks=419 min_seq=168871 min_adc_to_call=378 min_adc_to_control=1024 min_adc_to_ccr=1122 min_adc_to_valley_irq=1568 first=0 shifted_frames=0 max_shift_ticks=0
+ATK_FOC drive=RUNNING bus_mV=23208 currents_valid=1 iu_mA=3102 iv_mA=598 iw_mA=-4639 board_cC=2389 faults=0 key_target_rpm=2340
+OK UP target_rpm=2400
+OK UP target_rpm=2460
+OK UP target_rpm=2520
+OK UP target_rpm=2580
+OK UP target_rpm=2640
+OK UP target_rpm=2700
+OK UP target_rpm=2760
+OK UP target_rpm=2800
+OBS LIVE hz=4000 updates=47255 late=0 max_latency_ticks=4280 rpm_milli=2800031 angle_urad=803158 mode=2 handoffs=1 load_mrad=130 observer=HFI source=EMF_PLL hfi_windows=848 contrast_permille=150 axis_mrad=147 trace_invH=4901 asym_permille=21 hfi_handoffs=0
+ATK_FOC drive=RUNNING bus_mV=23208 currents_valid=1 iu_mA=-4029 iv_mA=3681 iw_mA=348 board_cC=2383 faults=0 key_target_rpm=2800
+OK STATUS
+TIMING gates_inhibited=0 commits=236430 min_ccr_ticks=387 min_seq=272893 min_adc_to_call=372 min_adc_to_control=1018 min_adc_to_ccr=1154 min_adc_to_valley_irq=1568 first=0 shifted_frames=14 max_shift_ticks=9
+ATK_FOC drive=RUNNING bus_mV=23289 currents_valid=1 iu_mA=3706 iv_mA=194 iw_mA=-3901 board_cC=2389 faults=0 key_target_rpm=2800
+OK DOWN target_rpm=2760
+OK DOWN target_rpm=2700
+OK DOWN target_rpm=2640
+OK DOWN target_rpm=2580
+OK DOWN target_rpm=2520
+OK DOWN target_rpm=2460
+OK DOWN target_rpm=2400
+OK DOWN target_rpm=2340
+OK DOWN target_rpm=2280
+OK DOWN target_rpm=2220
+OK DOWN target_rpm=2160
+OK DOWN target_rpm=2100
+OK DOWN target_rpm=2040
+OK DOWN target_rpm=1980
+OK DOWN target_rpm=1920
+OK DOWN target_rpm=1860
+OK DOWN target_rpm=1800
+OK DOWN target_rpm=1740
+OK DOWN target_rpm=1680
+OK DOWN target_rpm=1620
+OK DOWN target_rpm=1560
+OK DOWN target_rpm=1500
+OK DOWN target_rpm=1440
+OK DOWN target_rpm=1380
+OK DOWN target_rpm=1320
+OK DOWN target_rpm=1260
+OK DOWN target_rpm=1200
+OK DOWN target_rpm=1140
+OK DOWN target_rpm=1080
+OK DOWN target_rpm=1020
+OK DOWN target_rpm=960
+OK DOWN target_rpm=900
+OK DOWN target_rpm=840
+OK DOWN target_rpm=780
+OK DOWN target_rpm=720
+OK DOWN target_rpm=660
+OK DOWN target_rpm=600
+OK DOWN target_rpm=540
+OK DOWN target_rpm=480
+OK DOWN target_rpm=420
+OBS LIVE hz=4000 updates=58629 late=0 max_latency_ticks=4280 rpm_milli=426200 angle_urad=-719648 mode=1 handoffs=1 load_mrad=269 observer=HFI source=IF hfi_windows=848 contrast_permille=150 axis_mrad=147 trace_invH=4901 asym_permille=21 hfi_handoffs=0
+OK STATUS
+TIMING gates_inhibited=0 commits=293699 min_ccr_ticks=387 min_seq=272893 min_adc_to_call=372 min_adc_to_control=1018 min_adc_to_ccr=1154 min_adc_to_valley_irq=1568 first=0 shifted_frames=16 max_shift_ticks=9
+ATK_FOC drive=RUNNING bus_mV=23390 currents_valid=1 iu_mA=-3788 iv_mA=3922 iw_mA=-1013 board_cC=2407 faults=0 key_target_rpm=420
+OK STOP
+OK STATUS
+TIMING gates_inhibited=0 commits=295937 min_ccr_ticks=387 min_seq=272893 min_adc_to_call=372 min_adc_to_control=1018 min_adc_to_ccr=1154 min_adc_to_valley_irq=1568 first=0 shifted_frames=16 max_shift_ticks=9
+ATK_FOC drive=OFF bus_mV=23087 currents_valid=1 iu_mA=-7 iv_mA=-5 iw_mA=-12 board_cC=2311 faults=0

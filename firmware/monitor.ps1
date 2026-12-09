@@ -9,7 +9,7 @@ param(
     [ValidateRange(0, 2147483647)]
     [int]$Seconds = 0,
     [Parameter(ParameterSetName='Monitor')]
-    [ValidatePattern('\A(?:OBS (?:LIVE|DATA|TEST [1-5]|RUN [1-4]|JOG -?600?)|START(?: TEST)?|UP|DOWN|STATUS|STOP|CLEAR|TRACE|(?:JOG|TIMING) [+-]?[0-9]+ [0-9]+ [0-9]+ [0-9]+ [+-]?[0-9]+)\z')]
+    [ValidatePattern('\A(?:OBS (?:CONFIG|LIVE|DATA|TEST [1-5]|RUN [1-4]|JOG -?600?)|START(?: TEST)?|UP|DOWN|STATUS|STOP|CLEAR|TRACE|(?:JOG|TIMING) [+-]?[0-9]+ [0-9]+ [0-9]+ [0-9]+ [+-]?[0-9]+)\z')]
     [string]$Command,
     [Parameter(Mandatory, ParameterSetName='Terminal')]
     [switch]$Terminal
@@ -65,7 +65,7 @@ function Start-SerialTerminal($Serial) {
     }
     $helpText = @'
 status  查状态    stop  关断输出    clear  确认故障    exit  退出
-obs live  查 4 kHz 旁路估算    obs test 1..5  停机自测    obs jog ±60 或 ±600  点动采集，obs data 导出原始帧    obs run 1..4  停机回放
+obs config  查编译方案    obs live  查估算与实际角度来源    obs test 1..5  停机自测    obs jog ±60 或 ±600  点动采集，obs data 导出原始帧    obs run 1..4  停机回放
 start  从 60 rpm 启动    up  加一档    down  减一档    start test  限时 60 秒启动
 limits 母线下限mV 母线上限mV 相电流上限mA 板温上限°C   设置本窗口的保护参数
 jog 转速rpm   使用上述参数点动 500 ms，也可输入完整的五参数 JOG 命令
@@ -118,7 +118,7 @@ trace   停机后将本次点动的波形和计时记录保存到项目的实板
                         else { [Console]::WriteLine('请先输入 limits 和四个保护参数，格式见 help。') }
                         break
                     }
-                    '^(OBS (?:LIVE|DATA|TEST [1-5]|RUN [1-4]|JOG -?600?)|START(?: TEST)?|UP|DOWN|STATUS|STOP|CLEAR|(?:JOG|TIMING) [+-]?[0-9]+ [0-9]+ [0-9]+ [0-9]+ [+-]?[0-9]+)$' {
+                    '^(OBS (?:CONFIG|LIVE|DATA|TEST [1-5]|RUN [1-4]|JOG -?600?)|START(?: TEST)?|UP|DOWN|STATUS|STOP|CLEAR|(?:JOG|TIMING) [+-]?[0-9]+ [0-9]+ [0-9]+ [0-9]+ [+-]?[0-9]+)$' {
                         $Serial.WriteLine($commandLine)
                         break
                     }

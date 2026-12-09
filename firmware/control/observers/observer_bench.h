@@ -30,8 +30,13 @@ typedef struct {
     uint32_t updates, late, worst_ticks;
     float rpm, angle_rad;
     uint32_t handoffs;
-    int mode;  /* 0 点动采集，1 按键 I-F，2 PLL 接管，3 反馈异常。 */
+    int mode;  /* 0 采集，1 I-F，2 中高速接管，3 反馈异常，4 HFI 接管。 */
     float load_angle;
+    uint32_t hfi_windows, hfi_handoffs;
+    float hfi_contrast, hfi_axis;
+#if ATK_OBSERVER_ID == 5
+    float hfi_trace, hfi_asymmetry;
+#endif
 } ObserverLive;
 ObserverLive observer_live_status(void);
 #endif

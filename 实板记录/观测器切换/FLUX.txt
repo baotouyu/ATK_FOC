@@ -1,0 +1,128 @@
+HEX SHA-256 ce82e7ae2172faa0dca3609add79c7e41331dde20276f701fca326293da2350f
+OK STOP
+OK STATUS
+TIMING gates_inhibited=0 commits=0 first=0 shifted_frames=0 max_shift_ticks=0
+ATK_FOC drive=OFF bus_mV=23067 currents_valid=1 iu_mA=-19 iv_mA=-17 iw_mA=-24 board_cC=2353 faults=0
+OBS CONFIG observer=FLUX
+OK START target_rpm=60
+OBS LIVE hz=4000 updates=2095 late=0 max_latency_ticks=1418 rpm_milli=26282 angle_urad=-1881665 mode=1 handoffs=0 load_mrad=0 observer=FLUX source=IF
+OK STATUS
+TIMING gates_inhibited=0 commits=10882 min_ccr_ticks=475 min_seq=52402 min_adc_to_call=376 min_adc_to_control=968 min_adc_to_ccr=1062 min_adc_to_valley_irq=1564 first=0 shifted_frames=0 max_shift_ticks=0
+ATK_FOC drive=RUNNING bus_mV=23450 currents_valid=1 iu_mA=396 iv_mA=-4557 iw_mA=3138 board_cC=2460 faults=0 key_target_rpm=60
+OK UP target_rpm=120
+OK UP target_rpm=180
+OK UP target_rpm=240
+OK UP target_rpm=300
+OK UP target_rpm=360
+OK UP target_rpm=420
+OK UP target_rpm=480
+OK UP target_rpm=540
+OK UP target_rpm=600
+OBS LIVE hz=4000 updates=7001 late=0 max_latency_ticks=1704 rpm_milli=585306 angle_urad=-2285116 mode=2 handoffs=1 load_mrad=591 observer=FLUX source=FLUX
+OK STATUS
+TIMING gates_inhibited=0 commits=35170 min_ccr_ticks=439 min_seq=76911 min_adc_to_call=376 min_adc_to_control=1008 min_adc_to_ccr=1102 min_adc_to_valley_irq=1568 first=0 shifted_frames=0 max_shift_ticks=0
+ATK_FOC drive=RUNNING bus_mV=23410 currents_valid=1 iu_mA=3855 iv_mA=-3946 iw_mA=-817 board_cC=2454 faults=0 key_target_rpm=600
+OK UP target_rpm=660
+OK UP target_rpm=720
+OBS LIVE hz=4000 updates=9745 late=0 max_latency_ticks=1706 rpm_milli=730038 angle_urad=-2607679 mode=2 handoffs=1 load_mrad=544 observer=FLUX source=FLUX
+ATK_FOC drive=RUNNING bus_mV=23249 currents_valid=1 iu_mA=-1100 iv_mA=-3637 iw_mA=3957 board_cC=2439 faults=0 key_target_rpm=720
+ATK_FOC drive=RUNNING bus_mV=23390 currents_valid=1 iu_mA=3673 iv_mA=-4221 iw_mA=-414 board_cC=2454 faults=0 key_target_rpm=720
+OK UP target_rpm=780
+OK UP target_rpm=840
+OK UP target_rpm=900
+OK UP target_rpm=960
+OK UP target_rpm=1020
+OK UP target_rpm=1080
+OK UP target_rpm=1140
+OK UP target_rpm=1200
+OBS LIVE hz=4000 updates=14751 late=0 max_latency_ticks=1706 rpm_milli=1205997 angle_urad=1744523 mode=2 handoffs=1 load_mrad=390 observer=FLUX source=FLUX
+OK STATUS
+TIMING gates_inhibited=0 commits=73930 min_ccr_ticks=437 min_seq=115667 min_adc_to_call=376 min_adc_to_control=1008 min_adc_to_ccr=1102 min_adc_to_valley_irq=1566 first=0 shifted_frames=0 max_shift_ticks=0
+ATK_FOC drive=RUNNING bus_mV=23470 currents_valid=1 iu_mA=443 iv_mA=-4570 iw_mA=3198 board_cC=2457 faults=0 key_target_rpm=1200
+OK UP target_rpm=1260
+OK UP target_rpm=1320
+OK UP target_rpm=1380
+OK UP target_rpm=1440
+OK UP target_rpm=1500
+OK UP target_rpm=1560
+OK UP target_rpm=1620
+OK UP target_rpm=1680
+OK UP target_rpm=1740
+OK UP target_rpm=1800
+OBS LIVE hz=4000 updates=19834 late=0 max_latency_ticks=1706 rpm_milli=1795128 angle_urad=2542253 mode=2 handoffs=1 load_mrad=299 observer=FLUX source=FLUX
+OK STATUS
+TIMING gates_inhibited=0 commits=101430 min_ccr_ticks=435 min_seq=115897 min_adc_to_call=376 min_adc_to_control=1008 min_adc_to_ccr=1102 min_adc_to_valley_irq=1564 first=0 shifted_frames=0 max_shift_ticks=0
+ATK_FOC drive=RUNNING bus_mV=23228 currents_valid=1 iu_mA=-3578 iv_mA=3836 iw_mA=-1294 board_cC=2460 faults=0 key_target_rpm=1800
+OK UP target_rpm=1860
+OK UP target_rpm=1920
+OK UP target_rpm=1980
+OK UP target_rpm=2040
+OK UP target_rpm=2100
+OK UP target_rpm=2160
+OK UP target_rpm=2220
+OK UP target_rpm=2280
+OK UP target_rpm=2340
+OBS LIVE hz=4000 updates=25321 late=0 max_latency_ticks=1706 rpm_milli=2343689 angle_urad=1599672 mode=2 handoffs=1 load_mrad=248 observer=FLUX source=FLUX
+OK STATUS
+TIMING gates_inhibited=0 commits=126800 min_ccr_ticks=435 min_seq=115897 min_adc_to_call=376 min_adc_to_control=1008 min_adc_to_ccr=1102 min_adc_to_valley_irq=1564 first=0 shifted_frames=0 max_shift_ticks=0
+ATK_FOC drive=RUNNING bus_mV=23269 currents_valid=1 iu_mA=161 iv_mA=3252 iw_mA=-4235 board_cC=2460 faults=0 key_target_rpm=2340
+OK UP target_rpm=2400
+OK UP target_rpm=2460
+OK UP target_rpm=2520
+OK UP target_rpm=2580
+OK UP target_rpm=2640
+OK UP target_rpm=2700
+OK UP target_rpm=2760
+OK UP target_rpm=2800
+OBS LIVE hz=4000 updates=29980 late=0 max_latency_ticks=1706 rpm_milli=2831757 angle_urad=-1172264 mode=2 handoffs=1 load_mrad=313 observer=FLUX source=FLUX
+OK STATUS
+TIMING gates_inhibited=0 commits=152430 min_ccr_ticks=399 min_seq=189751 min_adc_to_call=372 min_adc_to_control=1006 min_adc_to_ccr=1142 min_adc_to_valley_irq=1568 first=0 shifted_frames=17 max_shift_ticks=7
+ATK_FOC drive=RUNNING bus_mV=23450 currents_valid=1 iu_mA=2829 iv_mA=-4517 iw_mA=1687 board_cC=2454 faults=0 key_target_rpm=2800
+OK DOWN target_rpm=2760
+OK DOWN target_rpm=2700
+OK DOWN target_rpm=2640
+OK DOWN target_rpm=2580
+OK DOWN target_rpm=2520
+OK DOWN target_rpm=2460
+OK DOWN target_rpm=2400
+OK DOWN target_rpm=2340
+OK DOWN target_rpm=2280
+OK DOWN target_rpm=2220
+OK DOWN target_rpm=2160
+OK DOWN target_rpm=2100
+OK DOWN target_rpm=2040
+OK DOWN target_rpm=1980
+OK DOWN target_rpm=1920
+OK DOWN target_rpm=1860
+OK DOWN target_rpm=1800
+OK DOWN target_rpm=1740
+OK DOWN target_rpm=1680
+OK DOWN target_rpm=1620
+OK DOWN target_rpm=1560
+OK DOWN target_rpm=1500
+OK DOWN target_rpm=1440
+OK DOWN target_rpm=1380
+OK DOWN target_rpm=1320
+OK DOWN target_rpm=1260
+OK DOWN target_rpm=1200
+OK DOWN target_rpm=1140
+OK DOWN target_rpm=1080
+OK DOWN target_rpm=1020
+OK DOWN target_rpm=960
+OK DOWN target_rpm=900
+OK DOWN target_rpm=840
+OK DOWN target_rpm=780
+OK DOWN target_rpm=720
+OK DOWN target_rpm=660
+OK DOWN target_rpm=600
+OK DOWN target_rpm=540
+OK DOWN target_rpm=480
+OK DOWN target_rpm=420
+OBS LIVE hz=4000 updates=43905 late=0 max_latency_ticks=1706 rpm_milli=430983 angle_urad=-1762190 mode=1 handoffs=1 load_mrad=535 observer=FLUX source=IF
+OK STATUS
+TIMING gates_inhibited=0 commits=220022 min_ccr_ticks=399 min_seq=189751 min_adc_to_call=372 min_adc_to_control=1006 min_adc_to_ccr=1142 min_adc_to_valley_irq=1568 first=0 shifted_frames=20 max_shift_ticks=8
+ATK_FOC drive=RUNNING bus_mV=23349 currents_valid=1 iu_mA=551 iv_mA=3091 iw_mA=-4524 board_cC=2472 faults=0 key_target_rpm=420
+OK STOP
+OK STATUS
+TIMING gates_inhibited=0 commits=222275 min_ccr_ticks=399 min_seq=189751 min_adc_to_call=372 min_adc_to_control=1006 min_adc_to_ccr=1142 min_adc_to_valley_irq=1568 first=0 shifted_frames=20 max_shift_ticks=8
+ATK_FOC drive=OFF bus_mV=22906 currents_valid=1 iu_mA=34 iv_mA=35 iw_mA=42 board_cC=2371 faults=0

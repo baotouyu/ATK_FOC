@@ -1,5 +1,5 @@
 #include "key_pll.h"
-#include "live_pll.h"
+#include "selected.h"
 #include "control/generated/AtkIfControl.h"
 #include "stm32f4xx.h"
 #include <math.h>
@@ -27,6 +27,19 @@ static LivePllState pll;
 static ObserverLive stats;
 static float integral;
 static const float dt = 0.00025f;
+#if ATK_OBSERVER_ID == 5
+static float previous_rpm;
+#endif
+
+static void reset_estimator(void)
+{
+    pll = (LivePllState){0};
+    selected_reset();
+#if ATK_OBSERVER_ID == 5
+    hfi_reset();
+    previous_rpm=0.f;
+#endif
+}
 
 void key_pll_reset(bool enable)
 {
@@ -36,7 +49,7 @@ void key_pll_reset(bool enable)
     previous_uv = previous_wv = 0;
     feedback_index = 0;
     feedback[0] = (Feedback){.mode = 1};
-    pll = (LivePllState){0};
+    reset_estimator();
     stats = (ObserverLive){.mode = 1};
     integral = 0;
     if (enable) { NVIC_SetPriority(PendSV_IRQn, 15); }
@@ -85,15 +98,28 @@ void key_pll_process(void)
     processed = number;
     if (gap) {
         good = 0;
-        if (stats.mode == 2) { stats.mode = 3; }
-        pll = (LivePllState){0};
+        if (stats.mode == 2 || stats.mode == 4) { stats.mode = 3; }
+        reset_estimator();
         ++stats.late;
     }
-    live_pll_step(&pll, g.samples, 1); /* 按键给定仅正向。 */
-    float rpm = pll.omega * (15.0f / 3.14159265f);
+    selected_step(&pll, g.samples, 1);
+    LivePllState estimate = pll;
+#if ATK_OBSERVER_ID == 5
+    bool low_speed_lock = hfi_estimate(g.samples,g.seq,g.field_angle,g.field_rpm,&stats,&estimate);
+    bool ramping=fabsf(g.field_rpm-previous_rpm)>.1f;
+    previous_rpm=g.field_rpm;
+    if (stats.mode == 4 && (ramping || g.field_rpm<50 || g.field_rpm>150)) { stats.mode=1; good=0; }
+    if (stats.mode == 4 && !low_speed_lock) { stats.mode=3; }
+    if (stats.mode == 1 && !ramping && low_speed_lock && g.field_rpm>=50 && g.field_rpm<=150) {
+        stats.mode=4;
+        ++stats.hfi_handoffs;
+        stats.load_angle=remainderf(g.field_angle-estimate.angle,6.28318531f);
+    }
+#endif
+    float rpm = estimate.omega * (15.0f / 3.14159265f);
     float error = g.field_rpm - rpm;
     float emf2 = pll.emf[0]*pll.emf[0] + pll.emf[1]*pll.emf[1];
-    float delta = remainderf(g.field_angle - pll.angle, 6.28318531f);
+    float delta = remainderf(g.field_angle - estimate.angle, 6.28318531f);
     bool credible = isfinite(rpm) && isfinite(delta) && emf2 > 1.0f &&
                     fabsf(pll.phase_error) < 0.45f && rpm > 300.0f;
     if (stats.mode == 1) {
@@ -127,7 +153,7 @@ void key_pll_process(void)
     if (elapsed >= 21000) { ++stats.late; }
     ++stats.updates;
     stats.rpm = rpm;
-    stats.angle_rad = pll.angle;
+    stats.angle_rad = estimate.angle;
     unsigned next = feedback_index ^ 1u;
     /* 用带宽受限的相位伺服跟随 PLL 转子角 + 负载角。避免估角噪声直接
      * 跳变电流矢量，并给外推角速度设置随轨迹变化的边界。 */
@@ -145,9 +171,9 @@ int key_pll_angle(uint32_t seq, float *angle)
     __DMB();
     if (f->mode == 1) { return 0; }
     uint32_t age = seq - f->seq;
-    if (f->mode != 2 || age > 2u*LIVE_PLL_STRIDE) { return -1; }
+    if ((f->mode != 2 && f->mode != 4) || age > 2u*LIVE_PLL_STRIDE) { return -1; }
     *angle = f->vector_angle + age * 0.00005f * f->omega;
-    return 1;
+    return f->mode == 4 ? 2 : 1;
 }
 
 ObserverLive key_pll_status(void) { return stats; } /* 调用者屏蔽 PendSV。 */

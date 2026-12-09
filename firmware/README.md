@@ -8,6 +8,22 @@
 
 ## 编译
 
+无参数构建产生默认 EMF_PLL 的 `build/atk_foc.hex`。指定方案会构建在 `build/<方案>/` 下。可选名称为 `EMF_PLL`、`SMO`、`FLUX`、`EKF`、`HFI`。PowerShell 示例选择 EKF。烧录前先查到 `drive=OFF`。
+
+```powershell
+.\build.cmd EKF
+.\flash.ps1 -Observer EKF
+```
+
+直接调用 CMake 的等效命令如下。编译选择对 KEY 和 `START [TEST]` 生效。`OBS TEST` 仍可停机运行五种诊断内核。
+
+```powershell
+cmake -S . -B build/EKF -G Ninja "-DCMAKE_TOOLCHAIN_FILE=$PWD/arm-none-eabi.cmake" -DCMAKE_BUILD_TYPE=Debug -DATK_OBSERVER=EKF
+cmake --build build/EKF
+```
+
+上板后执行 `OBS CONFIG` 核对固件，`OBS LIVE` 查看估速、估角、接管次数及实际来源。`mode=1/source=IF` 表示 I-F，`mode=2` 表示中高速接管，`mode=4/source=HFI` 表示低速注入接管。`source=CAPTURE` 用于诊断采集或启动前的初始状态。FluxScope 的阶段 5、6 分别对应中高速和低速 HFI 接管。[各方案操作、实板结果和故障分析](../文档/观测器/README.md)
+
 应用入口是 [main.c](main.c)，它通过 [平台接口](platform/platform.h) 写日志和读取毫秒计数。[F407 实现](platform/stm32f407.c) 配置时钟外设、GPIO、USART1 和 SysTick。应用与控制算法通过平台接口访问硬件。CMake 编译 STM32F407IGT6 支持的驱动，链接器会移除未使用的函数。
 
 工程从 STSW-STM32065 V1.8.0 中选取 F407 和 GCC 使用的文件。[ST 产品页](https://www.st.com/en/embedded-software/stsw-stm32065.html) · [来源版本](https://github.com/whimsicalraps/STM32F4xx_DSP_StdPeriph_Lib/tree/413abc8af439fc11d21d22dfe7d77f8cb80ac177)
@@ -46,7 +62,7 @@ cmake --build build
 
 前台显式调用 `if_control_start(field_rpm, &limits)`。保护阈值由板级标定提供。上电继续采样及输出日志，启动函数仅在驱动关闭时重置控制器并请求使能。成功使能后，ADC 中断每 50 µs 交付一帧三相电流和母线电压，控制器输出下一更新点的三相占空比。停机使用 `motor_disable()`。[固件调用接口](control/if_control.h)
 
-当前版本由 I-F 模块积分生成电角度，输入转速指令表示旋转磁场的同步机械转速。定位 0.15 s，部署电流参考按 80 A/s 上升至 4.5 A，转速斜坡为 4000 rpm/s。此模式使用闭环 dq 电流 PI，速度 PI 和无感观测器接管留待后续。部署模型用单精度补偿累加推进转速和角度。
+I-F 模块积分生成电角度，输入转速指令表示旋转磁场的同步机械转速。定位 0.15 s，部署电流参考按 80 A/s 上升至 4.5 A，转速斜坡为 4000 rpm/s。部署模型用单精度补偿累加推进转速和角度。按键路径叠加所选观测器及有界负载角调节器，点动保留独立的 I-F 采集路径。
 
 | 离线验证 | 结果 |
 | --- | --- |
@@ -77,7 +93,7 @@ cmake --build build
 
 ### 板载按键试机
 
-KEY0 启停，KEY1/KEY2 每次升降 60 rpm。启动使用 I-F；升到 600 rpm 并连续满足 80 ms 锁相条件后，PLL 校正驱动电角度。降到 480 rpm 时从当前角度继续 I-F。FluxScope 的控制阶段 5 表示 PLL 已接管，速度图叠加目标与估速。本版按键观测器已通过 600 和 720 rpm 的台架测试。[接管策略与实测](../文档/观测器/EMF_PLL.md#按键运行与接管)
+KEY0 启停，KEY1/KEY2 每次升降 60 rpm。四种被动观测器从 I-F 起动，在 600 rpm 档连续满足 80 ms 可信条件后参与角度控制，降到 480 rpm 从当前角度继续 I-F。HFI 版另带低速注入与磁轴资格判定。各版测试都覆盖 600 至 2800 rpm 的正向空载给定。[接管策略与实测边界](../文档/观测器/README.md)
 
 终端输入 `start` 从 60 rpm 启动并持续运行，`up` 加一档，`down` 减一档，`stop` 关断。按键与串口共用给定和保护限值。运行中重复启动返回 busy。`start test` 由板端限制最长运行 60 秒，调速不会延长时限。
 

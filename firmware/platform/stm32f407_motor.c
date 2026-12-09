@@ -89,9 +89,17 @@ static void timing_trip(MotorTimingReason reason, uint32_t cnt, uint32_t cr1, ui
 
 void motor_read_timing(MotorTiming *result)
 {
-    uint32_t key = lock_irqs();
-    *result = timing;
-    __set_PRIMASK(key);
+    /* 前台可被整个 ISR 抢占；若复制期间采样、首次故障或谷值更新则重读。
+     * 串口 STATUS 拷贝大结构时，ADC / BKIN 仍可按原优先级进入。 */
+    uint32_t seq;
+    MotorState before;
+    bool valley;
+    do {
+        seq=latest.sequence; before=state; valley=timing.valley_seen;
+        __DMB();
+        *result=timing;
+        __DMB();
+    } while (seq!=latest.sequence || before!=state || valley!=timing.valley_seen);
 }
 
 static void configure_gpio(GPIO_TypeDef *port, uint16_t pins, GPIOMode_TypeDef mode,
@@ -231,21 +239,26 @@ bool motor_temperature_c(uint16_t raw, float *degrees_c)
 bool motor_read(MotorSample *sample)
 {
     if (!sample) { return false; }
-    uint32_t key = lock_irqs();
-    bool ok = have_sample && (uint32_t)(platform_millis() - latest.captured_ms) <= 1u;
-    if (ok) { *sample = latest; }
-    __set_PRIMASK(key);
-    return ok;
+    uint32_t seq;
+    bool ok;
+    do {
+        seq=latest.sequence;
+        __DMB();
+        ok=have_sample;
+        *sample=latest;
+        __DMB();
+    } while (seq!=latest.sequence);
+    return ok && (uint32_t)(platform_millis()-sample->captured_ms)<=1u;
 }
 
 void motor_read_status(MotorStatus *result)
 {
-    uint32_t key = lock_irqs();
-    result->state = state;
-    result->measuring = timing.measuring;
-    result->faults = faults;
-    result->have_sample = motor_read(&result->sample);
-    __set_PRIMASK(key);
+    do {
+        result->state = state;
+        result->measuring = timing.measuring;
+        result->faults = faults;
+        result->have_sample = motor_read(&result->sample);
+    } while (result->state!=state || result->faults!=faults);
 }
 
 uint32_t motor_sample_sequence(void)
