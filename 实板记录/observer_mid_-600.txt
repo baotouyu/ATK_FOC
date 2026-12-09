@@ -1,0 +1,29 @@
+> STATUS
+OK STATUS
+TIMING gates_inhibited=0 commits=17983 min_ccr_ticks=225 min_seq=480127 min_adc_to_call=370 min_adc_to_control=1214 min_adc_to_ccr=1316 min_adc_to_valley_irq=1568 first=0 shifted_frames=0 max_shift_ticks=0
+ATK_FOC drive=OFF bus_mV=23249 currents_valid=1 iu_mA=-22 iv_mA=-17 iw_mA=-30 board_cC=2628 faults=0
+> OBS JOG -600
+OK OBS JOG 900ms
+ATK_FOC drive=RUNNING bus_mV=23289 currents_valid=1 iu_mA=-129 iv_mA=-145 iw_mA=-151 board_cC=2681 faults=0
+> STATUS
+OK STATUS
+TIMING gates_inhibited=0 commits=17989 min_ccr_ticks=203 min_seq=1033032 min_adc_to_call=370 min_adc_to_control=1236 min_adc_to_ccr=1338 min_adc_to_valley_irq=1568 first=0 shifted_frames=0 max_shift_ticks=0
+ATK_FOC drive=OFF bus_mV=22866 currents_valid=1 iu_mA=4 iv_mA=2 iw_mA=9 board_cC=2622 faults=0
+> OBS RUN 1
+OBS RUN id=1 frames=4096 angle_mdeg=-116624 rpm=-585 avg_ticks=1851 peak_ticks=2318 finite=1
+ATK_FOC drive=OFF bus_mV=23027 currents_valid=1 iu_mA=4 iv_mA=15 iw_mA=-3 board_cC=2619 faults=0
+> OBS RUN 3
+OBS RUN id=3 frames=4096 angle_mdeg=-105804 rpm=-571 avg_ticks=1196 peak_ticks=1516 finite=1
+ATK_FOC drive=OFF bus_mV=22926 currents_valid=1 iu_mA=4 iv_mA=2 iw_mA=9 board_cC=2616 faults=0
+> OBS RUN 2
+OBS RUN id=2 frames=4096 angle_mdeg=-116988 rpm=-585 avg_ticks=2062 peak_ticks=2510 finite=1
+ATK_FOC drive=OFF bus_mV=22967 currents_valid=1 iu_mA=-8 iv_mA=-11 iw_mA=-10 board_cC=2619 faults=0
+> OBS RUN 4
+OBS RUN id=4 frames=4096 angle_mdeg=-102644 rpm=-451 avg_ticks=3118 peak_ticks=3448 finite=1
+ATK_FOC drive=OFF bus_mV=22946 currents_valid=1 iu_mA=-15 iv_mA=-24 iw_mA=-17 board_cC=2613 faults=0
+OBS DATA rpm=-600 rows=4096 first_seq=1043831 coast_rows=160
+> STATUS
+iu_mA=4 iv_mA=2 iw_mA=-10 board_cC=2599 faults=0
+OK STATUS
+TIMING gates_inhibited=0 commits=17989 min_ccr_ticks=203 min_seq=1033032 min_adc_to_call=370 min_adc_to_control=1236 min_adc_to_ccr=1338 min_adc_to_valley_irq=1568 first=0 shifted_frames=0 max_shift_ticks=0
+ATK_FOC drive=OFF bus_mV=23007 currents_valid=1 iu_mA=-22 iv_mA=-17 iw_mA=-10 board_cC=2578 faults=0

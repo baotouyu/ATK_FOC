@@ -32,6 +32,8 @@ typedef struct {
 typedef bool (*MotorStep)(const MotorSample *sample, bool slow_tick, float duty[3]);
 /* 成功写完三相 CCR 后调用，count 为本次运行从 1 开始的提交序号。 */
 typedef void (*MotorCommit)(const MotorSample *sample, uint32_t count, uint16_t remaining);
+/* 仅在功率输出关闭且 ADC 帧完整时调用。返回 false 或下一次使能时结束。 */
+void motor_watch_off_samples(bool (*watch)(const MotorSample *sample));
 bool motor_run_traced_for(MotorStep step, const MotorLimits *limits, uint32_t duration_ms,
                           bool measuring, MotorCommit observe);
 

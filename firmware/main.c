@@ -218,10 +218,39 @@ static void step_speed(bool increase, bool from_key)
 static void handle_observer(const char *args)
 {
     if (!motor_is_off()) { platform_log_write("ERR OBS busy\r\n"); return; }
-    if (strcmp(args,"JOG 60")==0 || strcmp(args,"JOG -60")==0) {
-        if (observer_capture_start(args[4]=='-' ? -1 : 1,&key_limits)) {
+    if (strcmp(args, "DATA")==0) {
+        ObserverCapture data = observer_capture_data();
+        if (!data.drive_count && !data.coast_count) { platform_log_write("ERR OBS empty\r\n"); return; }
+        log_integer("OBS DATA rpm=", data.rpm);
+        log_integer(" rows=", data.drive_count);
+        log_integer(" first_seq=", data.first_sequence);
+        log_integer(" coast_rows=", data.coast_count);
+        platform_log_write("\r\nsample,iu_ma,iv_ma,iw_ma,ccr_u_minus_v,ccr_w_minus_v,bus_mv\r\n");
+        for (unsigned n=0; n<data.drive_count; ++n) {
+            const ObserverSample *s = &data.drive[n];
+            log_integer("", n);
+            for (unsigned phase=0; phase<3; ++phase) { log_integer(",",s->current_ma[phase]); }
+            log_integer(",",s->u_minus_v);
+            log_integer(",",s->w_minus_v);
+            log_integer(",",s->bus_mv);
+            platform_log_write("\r\n");
+        }
+        platform_log_write("sequence,u_mv,v_mv,w_mv\r\n");
+        for (unsigned n=0; n<data.coast_count; ++n) {
+            const CoastSample *s = &data.coast[n];
+            log_integer("",s->sequence);
+            for (unsigned phase=0; phase<3; ++phase) { log_integer(",",(int32_t)(1000*s->phase_v[phase])); }
+            platform_log_write("\r\n");
+        }
+        platform_log_write("END OBS DATA\r\n");
+        return;
+    }
+    bool mid_speed = strcmp(args,"JOG 600")==0 || strcmp(args,"JOG -600")==0;
+    if (mid_speed || strcmp(args,"JOG 60")==0 || strcmp(args,"JOG -60")==0) {
+        int rpm = mid_speed ? 600 : 60;
+        if (observer_capture_start(args[4]=='-' ? -rpm : rpm,&key_limits)) {
             key_target_rpm=0;
-            platform_log_write("OK OBS JOG 500ms\r\n");
+            platform_log_write(mid_speed ? "OK OBS JOG 900ms\r\n" : "OK OBS JOG 500ms\r\n");
         } else {
             log_integer("ERR OBS blockers=",motor_start_blockers());
             platform_log_write("\r\n");

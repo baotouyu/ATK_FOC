@@ -5,41 +5,62 @@
 #include "stm32f4xx.h"
 #include <math.h>
 
-enum { SAMPLES = 4096, FIRST_COMMIT = 3501, TEST_FRAMES = 3600 };
+enum { SAMPLES = 4096, COAST_SAMPLES = 160, COAST_STRIDE = 20, TEST_FRAMES = 3600 };
 static const float pi = 3.14159265f;
-typedef struct {
-    int16_t current_ma[3], u_minus_v, w_minus_v;
-    uint16_t bus_mv;
-} Sample;
-static Sample capture[SAMPLES];
+static ObserverSample capture[SAMPLES];
+static CoastSample coast[COAST_SAMPLES];
 static volatile unsigned used;
-static int capture_direction;
+static volatile unsigned coast_used;
+static unsigned first_commit;
+static uint32_t first_sequence;
+static int capture_rpm;
 static int previous_uv, previous_wv;
 
 static void collect(const MotorSample *s, uint32_t commit, uint16_t remaining)
 {
     (void)remaining;
-    if (commit > FIRST_COMMIT + SAMPLES - 1u) { return; }
-    if (commit >= FIRST_COMMIT) {
-        Sample *p = &capture[commit - FIRST_COMMIT];
+    if (commit >= first_commit + SAMPLES) { return; }
+    if (commit >= first_commit) {
+        if (commit == first_commit) { first_sequence = s->sequence; }
+        ObserverSample *p = &capture[commit - first_commit];
         for (unsigned k=0; k<3; ++k) { p->current_ma[k]=(int16_t)(s->current_a[k]*1000.0f); }
         p->bus_mv=(uint16_t)(s->bus_v*1000.0f);
         p->u_minus_v=(int16_t)previous_uv;
         p->w_minus_v=(int16_t)previous_wv;
-        used=commit-FIRST_COMMIT+1u;
+        used=commit-first_commit+1u;
     }
     /* 此刻预装载寄存器刚写完，新值在下一谷值生效。 */
     previous_uv=(int)TIM1->CCR1-(int)TIM1->CCR2;
     previous_wv=(int)TIM1->CCR3-(int)TIM1->CCR2;
 }
 
-bool observer_capture_start(int direction, const MotorLimits *limits)
+static bool collect_coast(const MotorSample *s)
 {
-    if (!motor_is_off()) { return false; }
-    if (!if_control_capture_jog(60.0f*direction,limits,500,collect)) { return false; }
-    capture_direction=direction;
+    unsigned n = coast_used;
+    if (n && s->sequence - coast[n-1].sequence < COAST_STRIDE) { return true; }
+    coast[n].sequence = s->sequence;
+    for (unsigned phase=0; phase<3; ++phase) { coast[n].phase_v[phase] = s->phase_ground_v[phase]; }
+    coast_used = n+1;
+    return coast_used < COAST_SAMPLES;
+}
+
+bool observer_capture_start(int rpm, const MotorLimits *limits)
+{
+    bool mid_speed = rpm == 600 || rpm == -600;
+    if (!motor_is_off() || (!mid_speed && rpm != 60 && rpm != -60)) { return false; }
+    if (!if_control_capture_jog((float)rpm,limits,mid_speed ? 900 : 500,collect)) { return false; }
+    first_commit = mid_speed ? 13801u : 3501u;
+    capture_rpm=rpm;
     used=0;
+    coast_used=0;
+    first_sequence=0;
+    if (mid_speed) { motor_watch_off_samples(collect_coast); }
     return true;
+}
+
+ObserverCapture observer_capture_data(void)
+{
+    return (ObserverCapture){capture,coast,used,coast_used,first_sequence,capture_rpm};
 }
 
 static void step(unsigned kind, int direction, const float v[2], const float i[2],
@@ -70,12 +91,12 @@ ObserverResult observer_replay(unsigned kind)
     uint64_t total=0;
     float y[2]={0};
     for (unsigned k=0;k<used;++k) {
-        const Sample *p=&capture[k];
+        const ObserverSample *p=&capture[k];
         float scale=p->bus_mv/(1000.0f*(float)TIM1->ARR);
         float v[2]={(2*p->u_minus_v-p->w_minus_v)*scale/3.0f,-p->w_minus_v*scale*0.57735027f};
         float i[2]={(2*p->current_ma[0]-p->current_ma[1]-p->current_ma[2])/3000.0f,
                     (p->current_ma[1]-p->current_ma[2])*0.00057735027f};
-        step(kind,capture_direction,v,i,&r,y,&total);
+        step(kind,capture_rpm > 0 ? 1 : -1,v,i,&r,y,&total);
     }
     finish(&r,y,total);
     return r;

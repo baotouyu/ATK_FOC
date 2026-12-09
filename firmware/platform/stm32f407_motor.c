@@ -19,6 +19,12 @@ static volatile MotorSample latest;
 static MotorLimits limits;
 static MotorStep controller;
 static MotorCommit after_commit;
+static bool (*volatile off_watch)(const MotorSample *);
+
+void motor_watch_off_samples(bool (*watch)(const MotorSample *))
+{
+    off_watch = watch;
+}
 static uint16_t hot_adc;
 static uint16_t zero_count;
 static uint32_t zero_sum[3];
@@ -328,6 +334,7 @@ static bool begin_run(MotorStep step, const MotorLimits *requested, uint32_t dur
         limits = *requested;
         controller = step;
         after_commit = observe;
+        off_watch = NULL;
         hot_adc = threshold;
         enabled_at_ms = platform_millis();
         run_duration_ms = duration_ms;
@@ -494,7 +501,10 @@ void ADC_IRQHandler(void)
     s.phase_ground_v[2] = ADC3->JDR4 * (25.0f * volts_per_count);
     latest = s;
     have_sample = complete;
-    if (state == MOTOR_OFF) { return; }
+    if (state == MOTOR_OFF) {
+        if (complete && off_watch && !off_watch(&s)) { off_watch = NULL; }
+        return;
+    }
     uint32_t cause = sample_fault(&s, &limits, hot_adc);
     if (cause) {
         trip(cause);

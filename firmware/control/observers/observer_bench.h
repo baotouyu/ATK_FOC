@@ -9,6 +9,21 @@ typedef struct {
 } ObserverResult;
 
 ObserverResult observer_selftest(unsigned kind, int direction);
-bool observer_capture_start(int direction, const MotorLimits *limits);
+typedef struct {
+    int16_t current_ma[3], u_minus_v, w_minus_v;
+    uint16_t bus_mv;
+} ObserverSample;
+typedef struct {
+    uint32_t sequence;
+    float phase_v[3];
+} CoastSample;
+typedef struct {
+    const ObserverSample *drive;
+    const CoastSample *coast;
+    uint32_t drive_count, coast_count, first_sequence;
+    int rpm;
+} ObserverCapture;
+bool observer_capture_start(int rpm, const MotorLimits *limits);
+ObserverCapture observer_capture_data(void);
 ObserverResult observer_replay(unsigned kind);
 #endif
