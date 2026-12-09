@@ -248,6 +248,11 @@ void motor_read_status(MotorStatus *result)
     __set_PRIMASK(key);
 }
 
+uint32_t motor_sample_sequence(void)
+{
+    return latest.sequence;
+}
+
 static void calibrate(const uint16_t raw[3])
 {
     for (unsigned i = 0; i < 3; ++i) {

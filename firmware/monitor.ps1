@@ -3,6 +3,8 @@
 param(
     [ValidatePattern('^COM[1-9][0-9]*$')]
     [string]$Port,
+    [ValidateRange(1, 4000000)]
+    [int]$BaudRate = 1000000,
     [Parameter(ParameterSetName='Monitor')]
     [ValidateRange(0, 2147483647)]
     [int]$Seconds = 0,
@@ -73,7 +75,7 @@ trace   停机后将本次点动的波形和计时记录保存到项目的实板
     $limits = ''
     $line = ''
     $incoming = ''
-    [Console]::WriteLine("已连接 $($Serial.PortName)，115200 8N1。输入 help 查看命令。")
+    [Console]::WriteLine("已连接 $($Serial.PortName)，$($Serial.BaudRate) 8N1。输入 help 查看命令。")
     Show-TerminalPrompt $line
     while ($true) {
         $incoming += $Serial.ReadExisting()
@@ -145,13 +147,14 @@ if (-not $Port) {
     $Port = $matchesCH340[0]
 }
 
-$serial = [IO.Ports.SerialPort]::new($Port, 115200, [IO.Ports.Parity]::None, 8, [IO.Ports.StopBits]::One)
+$serial = [IO.Ports.SerialPort]::new($Port, $BaudRate, [IO.Ports.Parity]::None, 8, [IO.Ports.StopBits]::One)
 $serial.Handshake = [IO.Ports.Handshake]::None
 $serial.ReadBufferSize = 65536
 $serial.ReadTimeout = 250
 try {
     try { $serial.Open() }
     catch [System.UnauthorizedAccessException] { throw "无法打开 $Port，请先关闭占用它的串口窗口。" }
+    if ($BaudRate -eq 1000000) { $serial.WriteLine('SCOPE OFF') }
     if ($Terminal) {
         Start-SerialTerminal $serial
         return
@@ -163,7 +166,7 @@ try {
     if ($Command) {
         $serial.WriteLine($Command.ToUpperInvariant())
     }
-    Write-Host "正在读取 $Port 的日志（115200 8N1），按 Ctrl+C 退出。"
+    Write-Host "正在读取 $Port 的日志（$BaudRate 8N1），按 Ctrl+C 退出。"
     $timer = [Diagnostics.Stopwatch]::StartNew()
     while ($Seconds -eq 0 -or $timer.Elapsed.TotalSeconds -lt $Seconds) {
         try {

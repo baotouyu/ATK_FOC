@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 
+BAUD = 1_000_000
 
 # 每项依次为固件字段、图例、单位、所属图。空图表示默认只在通道列表读取。
 LIVE = [
@@ -33,8 +34,11 @@ DRIVE = [
     ("bus_mv", "母线电压", "mV", ""),
 ]
 COAST = [TRACE[1], *[(k, n, u, "volt") for k, n, u, _ in LIVE[18:21]]]
+WAVE = [*LIVE[:5], LIVE[7], LIVE[8], LIVE[11], LIVE[23],
+        ("adc_seq", "ADC 采样序号（低 16 位）", "", "")]
 LAYOUTS = {
-    "live": ("实时调试", LIVE, 50), "current": ("三相电流", LIVE[:3], 500),
+    "wave": ("全速波形", WAVE, 2000),
+    "live": ("实时调试", LIVE, 500), "current": ("三相电流", LIVE[:3], 4000),
     "trace": ("启动回放", TRACE, 1000), "drive": ("观测器驱动段", DRIVE, 20000),
     "coast": ("滑行电压", COAST, 1000),
 }
@@ -56,20 +60,23 @@ def install_profile(kind, port):
         if group:
             plots[group] = dict(id=group, title=PLOTS[group], y_label=unit)
         channels.append(channel)
-    decode = dict(initialized=True, enabled=kind == "live", isr_enabled=False,
-                  state_enabled=kind == "live", fault_enabled=kind == "live")
-    if kind == "live":
+    has_status = kind in ("wave", "live")
+    decode = dict(initialized=True, enabled=has_status, isr_enabled=False,
+                  state_enabled=has_status, fault_enabled=has_status)
+    if has_status:
         decode.update(state_channel=3, state_enum_map=STATES, fault_channel=4, fault_map=FAULTS)
         channels[3].update(decoder_type="enum", enum_map=STATES)
         channels[4].update(decoder_type="bitmask", bitmask_map=FAULTS)
     cards = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 23] if kind == "live" else list(range(min(8, len(fields))))
+    if kind == "wave":
+        cards = list(range(len(WAVE)-1))
     widgets = [dict(id="atk_values", type="num_grid", title="实时读数", enabled=True, cols=2,
                     cards=[dict(ch=f"CH{i}", dec=0, sub="none", rules=[]) for i in cards]),
                dict(id="atk_curves", type="quick_visibility", title="显示通道", enabled=True, cols=1)]
     profile = dict(profile_name=name, channels=channels, plots=list(plots.values()), math_channels=[],
-                   connection=dict(last_port=port, baudrate=115200, protocol="firewater"),
-                   nominal_sample_hz=rate, baudrate=115200, status_decode=decode, theme="light",
-                   follow_span_sec=0.24 if kind == "current" else 2, widgets_initialized=True,
+                   connection=dict(last_port=port, baudrate=BAUD, protocol="firewater"),
+                   nominal_sample_hz=rate, baudrate=BAUD, status_decode=decode, theme="light",
+                   follow_span_sec=0.35 if kind in ("current", "wave") else 2, widgets_initialized=True,
                    drawer_widgets=widgets)
     directory = Path(os.environ["APPDATA"]) / "FluxScope" / "profiles"
     directory.mkdir(parents=True, exist_ok=True)

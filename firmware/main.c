@@ -125,6 +125,14 @@ static void log_timing(void)
     platform_log_write("\r\n");
 }
 
+/* RAM 记录仅在停机后导出。按行匀速传，留出 USB 串口与上位机终端的处理时间。 */
+static void end_capture_row(void)
+{
+    uint32_t start = platform_millis();
+    platform_log_write("\r\n");
+    while (platform_millis() == start) { platform_idle(); }
+}
+
 static void log_trace(void)
 {
     if (!motor_is_off()) { platform_log_write("ERR TRACE busy\r\n"); return; }
@@ -157,7 +165,7 @@ static void log_trace(void)
         platform_log_write(",0"); /* 部署模型 IF_Zero 为 q 轴给定。 */
         log_integer(",", (int32_t)(1000.0f * r->iq));
         log_integer(",", r->remaining);
-        platform_log_write("\r\n");
+        end_capture_row();
     }
     platform_log_write("END TRACE\r\n");
 }
@@ -249,7 +257,7 @@ static void handle_observer(const char *args)
             log_integer(",",s->u_minus_v);
             log_integer(",",s->w_minus_v);
             log_integer(",",s->bus_mv);
-            platform_log_write("\r\n");
+            end_capture_row();
         }
         platform_log_write("sequence,u_mv,v_mv,w_mv\r\n");
         for (unsigned n=0; n<data.coast_count; ++n) {
@@ -257,7 +265,7 @@ static void handle_observer(const char *args)
             if (firewater_active()) { platform_log_write("COAST_ROW "); }
             log_integer("",s->sequence);
             for (unsigned phase=0; phase<3; ++phase) { log_integer(",",(int32_t)(1000*s->phase_v[phase])); }
-            platform_log_write("\r\n");
+            end_capture_row();
         }
         platform_log_write("END OBS DATA\r\n");
         return;

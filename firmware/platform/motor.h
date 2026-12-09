@@ -49,6 +49,7 @@ typedef struct {
 } MotorStatus;
 /* 状态、故障位和最近采样取自同一次前台快照。 */
 void motor_read_status(MotorStatus *result);
+uint32_t motor_sample_sequence(void);
 
 typedef enum { TIMING_OK, TIMING_CCR_DEADLINE, TIMING_ADC_READY, TIMING_VALLEY_EMPTY } MotorTimingReason;
 typedef struct {

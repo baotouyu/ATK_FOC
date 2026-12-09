@@ -10,7 +10,9 @@ from datetime import datetime
 from pathlib import Path
 from urllib.request import Request, urlopen
 
-from profiles import LAYOUTS, install_profile
+from profiles import BAUD, LAYOUTS, install_profile
+
+MODES = {"wave": "WAVE", "live": "ON", "current": "CURRENT"}
 
 
 def call(tool, **args):
@@ -41,9 +43,9 @@ def select_profile(kind, port):
 
 def connect(port):
     status = call("get_status", console_tail=1)
-    if status["is_streaming"] and f"{port} @ 115200 (FireWater)" in status["source"]:
+    if status["is_streaming"] and f"{port} @ {BAUD} (FireWater)" in status["source"]:
         return
-    result = serial("connect_serial", port=port, baudrate=115200, protocol="firewater",
+    result = serial("connect_serial", port=port, baudrate=BAUD, protocol="firewater",
                     data_bits=8, stop_bits=1, parity="none", flow_control="none")
     if result.get("status") != "connected":
         raise ValueError(result)
@@ -85,7 +87,8 @@ def live(kind, port):
     scope_mode("OFF")
     select_profile(kind, port)
     serial("clear_buffer")
-    scope_mode("CURRENT" if kind == "current" else "ON")
+    serial("resume")
+    scope_mode(MODES[kind])
     time.sleep(0.35)
     status = call("get_status", console_tail=1)
     if not status["buffered_frames"]:
@@ -153,13 +156,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", default="COM4")
     actions = parser.add_subparsers(dest="action", required=True)
-    actions.add_parser("live", help="27 通道实时调试")
-    actions.add_parser("current", help="三相电流 500 Hz 快显")
+    actions.add_parser("wave", help="三相电流和转速 2000 Hz 全速显示")
+    actions.add_parser("live", help="27 通道 500 Hz 实时调试")
+    actions.add_parser("current", help="三相电流 4000 Hz 快显")
     actions.add_parser("open", help="打开已有 ATK 原始 CSV").add_argument("csv", type=Path)
     capture = actions.add_parser("capture", help="停机后读取板上最新一次采集到 FluxScope")
     capture.add_argument("kind", choices=["trace", "drive", "coast"])
     args = parser.parse_args()
-    if args.action in ("live", "current"):
+    if args.action in MODES:
         live(args.action, args.port)
         return
     if args.action == "open":
@@ -175,12 +179,11 @@ def main():
         kind = args.kind
         connect(args.port)
         active = call("get_status", console_tail=1)["profile_name"]
-        if active == "ATK_F407_" + LAYOUTS["current"][0]:
-            scope_mode("CURRENT")
-        else:
-            if active != "ATK_F407_" + LAYOUTS["live"][0]:
-                select_profile("live", args.port)
-            scope_mode("ON")
+        active_kind = next((k for k in MODES if active == "ATK_F407_" + LAYOUTS[k][0]), None)
+        if active_kind is None:
+            active_kind = "wave"
+            select_profile(active_kind, args.port)
+        scope_mode(MODES[active_kind])
         rows = receive_rows(kind)
         scope_mode("OFF")
         stem = kind

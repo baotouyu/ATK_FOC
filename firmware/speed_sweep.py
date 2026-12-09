@@ -72,12 +72,15 @@ def sweep(port, peak, log):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("port")
+    parser.add_argument("--baud", type=int, default=1_000_000)
     parser.add_argument("--peak", type=int, choices=[*range(60, 2761, 60), 2800], default=2800)
     args = parser.parse_args()
     directory = Path(__file__).resolve().parent.parent / "实板记录"
     directory.mkdir(exist_ok=True)
     path = directory / f"speed_sweep_{datetime.now():%Y%m%d_%H%M%S_%f}.txt"
-    with serial.Serial(args.port, 115200, timeout=0.25, write_timeout=1) as port:
+    with serial.Serial(args.port, args.baud, timeout=0.25, write_timeout=1) as port:
+        if args.baud == 1_000_000:
+            port.write(b"SCOPE OFF\n")
         with path.open("x", encoding="utf-8") as log:
             print(f"记录文件 {path}", flush=True)
             sweep(port, args.peak, log)

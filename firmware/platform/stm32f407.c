@@ -3,10 +3,10 @@
 #include <string.h>
 
 static volatile uint32_t milliseconds;
-enum { RX_SIZE = 128 };
+enum { RX_SIZE = 256 };
 static volatile uint8_t rx_buffer[RX_SIZE];
-static volatile unsigned rx_head, rx_tail;
-static volatile uint8_t rx_lost;
+static volatile uint32_t rx_wraps;
+static uint32_t rx_tail;
 static char wave_tx[325];
 
 void SysTick_Handler(void)
@@ -40,47 +40,52 @@ void platform_init(void)
     GPIO_Init(GPIOE, &gpio);
 
     USART_StructInit(&uart);
-    uart.USART_BaudRate = 115200;
+    uart.USART_BaudRate = 1000000; /* PCLK2 = 42 MHz，BRR = 42。 */
     uart.USART_Mode = USART_Mode_Tx | USART_Mode_Rx;
     USART_Init(USART1, &uart);
-    NVIC_SetPriority(USART1_IRQn, 8);
-    NVIC_EnableIRQ(USART1_IRQn);
-    USART_ITConfig(USART1, USART_IT_RXNE, ENABLE);
-    USART_Cmd(USART1, ENABLE);
     RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_DMA2, ENABLE);
+    /* RX 同样使用 DMA：控制中断期间，连续入站的 UART 字节直接进入环形缓冲。 */
+    DMA2_Stream2->PAR = (uint32_t)&USART1->DR;
+    DMA2_Stream2->M0AR = (uint32_t)rx_buffer;
+    DMA2_Stream2->NDTR = RX_SIZE;
+    DMA2_Stream2->CR = (4u << 25) | DMA_SxCR_MINC | DMA_SxCR_CIRC | DMA_SxCR_TCIE | DMA_SxCR_EN;
+    NVIC_SetPriority(DMA2_Stream2_IRQn, 8);
+    NVIC_EnableIRQ(DMA2_Stream2_IRQn);
     DMA2_Stream7->PAR = (uint32_t)&USART1->DR;
     DMA2_Stream7->M0AR = (uint32_t)wave_tx;
     DMA2_Stream7->CR = (4u << 25) | DMA_SxCR_MINC | DMA_SxCR_DIR_0;
-    USART1->CR3 |= USART_CR3_DMAT;
+    USART1->CR3 |= USART_CR3_DMAT | USART_CR3_DMAR;
+    USART_Cmd(USART1, ENABLE);
     SysTick_Config(SystemCoreClock / 1000u);
 }
 
-void USART1_IRQHandler(void)
+void DMA2_Stream2_IRQHandler(void)
 {
-    uint32_t status = USART1->SR;
-    uint8_t byte = (uint8_t)USART1->DR;
-    unsigned next = (rx_head + 1u) % RX_SIZE;
-    if ((status & (USART_SR_ORE | USART_SR_FE | USART_SR_NE | USART_SR_PE)) || next == rx_tail) {
-        rx_lost = 1;
-    } else if (status & USART_SR_RXNE) {
-        rx_buffer[rx_head] = byte;
-        rx_head = next;
+    if (DMA2->LISR & DMA_LISR_TCIF2) {
+        DMA2->LIFCR = DMA_LIFCR_CTCIF2;
+        ++rx_wraps;
     }
 }
 
 int platform_read_char(void)
 {
-    if (rx_lost) {
-        NVIC_DisableIRQ(USART1_IRQn);
-        rx_tail = rx_head;
-        rx_lost = 0;
-        NVIC_EnableIRQ(USART1_IRQn);
+    uint32_t wraps, remaining;
+    do {
+        wraps = rx_wraps;
+        remaining = DMA2_Stream2->NDTR;
+    } while (wraps != rx_wraps || !remaining || (DMA2->LISR & DMA_LISR_TCIF2));
+    uint32_t head = wraps * RX_SIZE + RX_SIZE - remaining;
+    if (USART1->SR & (USART_SR_ORE | USART_SR_FE | USART_SR_NE | USART_SR_PE)) {
+        (void)USART1->DR;
+        rx_tail = head;
         return PLATFORM_RX_LOST;
     }
-    if (rx_tail == rx_head) { return PLATFORM_RX_EMPTY; }
-    int byte = rx_buffer[rx_tail];
-    rx_tail = (rx_tail + 1u) % RX_SIZE;
-    return byte;
+    if (head - rx_tail > RX_SIZE) {
+        rx_tail = head;
+        return PLATFORM_RX_LOST;
+    }
+    if (rx_tail == head) { return PLATFORM_RX_EMPTY; }
+    return rx_buffer[rx_tail++ % RX_SIZE];
 }
 
 void platform_log_write(const char *text)

@@ -1,6 +1,6 @@
 # ATK_FOC STM32F407IGT6
 
-目标为 ATK-DMF407 V1.2 的 PM1 接口和 ATK-PD6010B V1.0。上电保持功率级关闭，采集电流、电压和板温，并通过 USART1 约每秒打印一行 `ATK_FOC` 诊断。HSI 经 PLL 产生 168 MHz 系统时钟，TIM1 和 TIM2 为 84 MHz，ADC 为 21 MHz。工程使用 Arm GCC、CMake 和 Ninja，从内部 Flash 的 `0x08000000` 启动。
+目标为 ATK-DMF407 V1.2 的 PM1 接口和 ATK-PD6010B V1.0。上电保持功率级关闭，通过 USART1 默认发送 2 kHz 的三相电流与速度波形。`SCOPE OFF` 切换到每秒一行的文本诊断。HSI 经 PLL 产生 168 MHz 系统时钟，TIM1 和 TIM2 为 84 MHz，ADC 为 21 MHz。工程使用 Arm GCC、CMake 和 Ninja，从内部 Flash 的 `0x08000000` 启动。
 
 ## FluxScope 串口调试
 
@@ -31,7 +31,7 @@ cmake --build build
 
 | 已接入的无感硬件接口 | F407 后端 |
 | --- | --- |
-| 日志、毫秒时基 | USART1 / PB6，115200、8N1；SysTick 1 ms |
+| 日志、毫秒时基 | USART1 / PB6、PB7，1000000、8N1，双向 DMA。SysTick 1 ms |
 | 三相 PWM 与采样同步 | TIM1 六路互补输出，20 kHz；CH4 触发三个 ADC 的注入序列 |
 | 电流、母线、相电压、板温 | 零偏校准，三相直接采样或两相重构，三相对地电压、母线电压与 NTC 换算 |
 | 快慢环与保护 | 电流环回调每 50 µs，速度环标记每五帧；CTRL_SD、BKIN、故障锁存及显式恢复 |
@@ -99,7 +99,7 @@ KEY0（PE2）短按从正向 60 rpm 磁场给定启动，再按关闭功率输�
 .\monitor.ps1
 ```
 
-脚本自动选择唯一的 CH340，以 **115200、8 数据位、无校验、1 停止位、无流控** 读取串口，并为每行加上电脑接收时间。固件运行时应每秒看到一行以 `ATK_FOC` 开头的诊断。按 Ctrl+C 退出。需要指定端口或保存日志时可使用下面的命令，将 `COM4` 换成本机的 CH340 端口。
+脚本自动选择唯一的 CH340，以 **1000000、8 数据位、无校验、1 停止位、无流控** 连接并发送 `SCOPE OFF`，每秒显示一行带电脑接收时间的诊断。旧固件可指定 `-BaudRate 115200`。按 Ctrl+C 退出。需要指定端口或保存日志时可使用下面的命令，将 `COM4` 换成本机的 CH340 端口。
 
 ```powershell
 .\monitor.ps1 -Port COM4 -Seconds 10 | Tee-Object -FilePath .\uart.log

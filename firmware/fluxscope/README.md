@@ -1,11 +1,12 @@
 # 在 FluxScope 看 ATK 电机实板波形
 
-打开 FluxScope 2.0，在 `firmware` 目录运行 `.\fluxscope.cmd`。默认使用 COM4、115200、8N1 和 VOFA+ FireWater。脚本通过本机 FluxScope 的 MCP 服务配置当前窗口，串口始终由 FluxScope 打开。换串口可用 `.\fluxscope.cmd --port COM5 live`。脚本优先使用烧录工具自带的 Python，也支持 PATH 中的 Python 3.8 及以上版本。[FluxScope 项目与协议说明](https://github.com/ChengJiaAI/FluxScope)
+打开 FluxScope 2.0，在 `firmware` 目录运行 `.\fluxscope.cmd`。默认使用 COM4、1000000、8N1 和 VOFA+ FireWater，进入「全速波形」。脚本通过本机 FluxScope 的 MCP 服务配置当前窗口，串口始终由 FluxScope 打开。换串口可用 `.\fluxscope.cmd --port COM5 wave`。脚本优先使用烧录工具自带的 Python，也支持 PATH 中的 Python 3.8 及以上版本。[FluxScope 项目与协议说明](https://github.com/ChengJiaAI/FluxScope)
 
 | 想做什么 | 操作 |
 | --- | --- |
-| 看按键启动、母线、dq 电流、磁场转速和故障 | 运行 `.\fluxscope.cmd live`。打开 27 通道预设，目标更新率 50 Hz。 |
-| 看运转时三相电流的形状 | 运行 `.\fluxscope.cmd current`。打开 3 通道预设，目标更新率 500 Hz。 |
+| 全程看三相电流、目标转速、PLL 估速及接管状态 | 运行 `.\fluxscope.cmd`。默认 10 通道，2000 帧/s。 |
+| 看母线、dq 电流、占空比和完整诊断 | 运行 `.\fluxscope.cmd live`。27 通道，500 帧/s。 |
+| 只看三相电流 | 运行 `.\fluxscope.cmd current`。3 通道，4000 帧/s。 |
 | 读取驱动和首次故障现场 | FluxScope **终端**发送 `status`。回执含 TIM1/ADC 时序和锁存的故障详情。 |
 | 点动、连续启动及调速 | 终端发送 `jog 60` 或 `jog -60` 点动 500 ms。`start`、`up`、`down`、`stop` 对应启动、加速、减速和停止。`start test` 有 60 s 时限。 |
 | 做输出关断的时序测试或清除锁存 | 终端发送 `timing 1` 或 `clear`。短形式点动和计时使用 21–25 V、6 A、45 °C 限值。原五参数格式可继续使用。 |
@@ -14,17 +15,21 @@
 | 调试观测器算法 | 终端支持 `obs test 1` 至 `obs test 5`、`obs run 1` 至 `obs run 4` 和 `obs live`。捕获指令支持 ±60、±600 rpm，滑行电压记录来自 ±600 rpm 工况。 |
 | 打开仓库里的旧波形 | 例如 `.\fluxscope.cmd open ..\实板记录\observer_mid_+600_drive.csv`，可识别启动、驱动或滑行三种表头。 |
 
-回放会把示波器的数据源切到文件。运行 `.\fluxscope.cmd live` 或 `.\fluxscope.cmd current` 回到实板。每次导出带 `time_s` 的完整 CSV 存在 `%LOCALAPPDATA%\ATK_FOC\FluxScope`，程序会核对板上声明的行数及软件载入的帧数。
+回放会把示波器的数据源切到文件。运行 `.\fluxscope.cmd` 回到全速实时波形。每次导出带 `time_s` 的完整 CSV 存在 `%LOCALAPPDATA%\ATK_FOC\FluxScope`，程序会核对板上声明的行数及软件载入的帧数。
 
 ### 数据口径
 
 - 第一张图的 U、V、W 是绕组相电流，单位 mA。三相端电压通道来自板上对母线负端的滤波采样。按键或 `start` 运行时，PLL 每秒估算 4000 次。速度图同时显示目标、斜坡和估速，控制阶段 5 表示 PLL 正在校正实际控制角。`obs jog` 仍使用独立的限时采集窗口。停机后 PLL 读数保留最近值。
 - 常规帧含三相电流、驱动状态、故障、母线、板温、电流有效标志、目标及斜坡转速、指令电角度、启动阶段、dq 给定或反馈、三路指令占空比、三相滤波电压、采样掩码和五路 PLL 诊断。板温单位为 0.01 °C，值 −32768 表示无有效温度。当前模型的 q 轴给定固定为零，启动回放中有对应列。[完整列序与单位](profiles.py)
-- 上电默认发送原文本诊断。终端发送 `scope on`、`scope current`、`scope off` 可切换发送格式；使用对应的启动脚本会同时切换软件通道布局。FireWater 每行是一帧 ASCII 十进制数，逗号分列，以 CRLF 结束。普通命令回执、首次故障现场以及带行标的 RAM 导出通过同一终端接收。直接使用旧采集脚本前发送 `scope off` 并断开 FluxScope 串口。
+- 上电默认发送 `scope wave` 的 10 列，顺序为 U/V/W 电流 (mA)、驱动状态、故障位、电流有效标志、目标 rpm、控制阶段、PLL 估速 (rpm)、ADC 序号低 16 位。相邻正常点的序号差按模 65536 计算，值为 10，对应 0.5 ms。重启后直接使用「全速波形」预设。其它模式通过启动脚本同时切换收发两端。FireWater 每行是一帧 ASCII 十进制数，逗号分列，以 CRLF 结束。文本终端脚本会在连接后发送 `scope off`。
 - 快环和 ADC 仍按 20 kHz 工作。实时显示使用前台抽样及 DMA，串口忙时跳过波形帧，命令回执优先。精确比较启动瞬态、相位或做频谱分析可读取板上 RAM 数据。实时模式的横轴取自上位机收包，RAM 回放的横轴取自板上采样。
 - AI 可通过 `foc_get_status` 读状态和终端、`foc_query_waveform` 读各通道数值或实验切片、`foc_compute_fft` 分析波形。通过 `foc_stream_and_serial_control/send_command` 手动发送指令时需附 LF，如 JSON 字符串 `"STATUS\n"`。软件终端输入框会自动加 LF。
 
 ### 2026-12-09 实板验收
+
+**全速波形版。** 2 Mbaud 在台架上出现过丢字节和命令接收错误。最终使用 1 Mbaud 和 USART1 双向 DMA，20 kHz 采样每 10 帧上传一次。从 60 rpm 逐档升至 2800 rpm 后回降并停机，273150 次 CCR 提交，最小写后余量 153 个 TIM1 计数，时序首因 0，PLL 54629 次更新、超期 0 次，停机故障为零。600、1800、2800 rpm 各取约 0.5 s，三个区段的相邻 ADC 序号差均为 10，每电周期实测约 100.4、33.3、21.4 个点。2800 rpm 区段共 1001 点，PLL 平均估速 2799.7 rpm。4096 行驱动记录及 160 行滑行记录完整导出。[2800 rpm 原始窗口](../../实板记录/FluxScope_2800rpm_2kHz.csv)
+
+以下为原 115200 波特率版本的基线。
 
 | 试验 | FluxScope 与实板回读 |
 | --- | --- |
